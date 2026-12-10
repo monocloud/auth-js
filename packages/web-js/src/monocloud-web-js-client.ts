@@ -50,7 +50,11 @@ import {
 } from '@monocloud/auth-core';
 import { MonoCloudJsError } from './monocloud-js-error';
 import { withDedupedLock } from './lock';
-import { defaultPostCallback, resolveReturnUrl } from './utils/callback-url';
+import {
+  defaultPostCallback,
+  removeCallbackParamsFromUrl,
+  resolveReturnUrl,
+} from './utils/callback-url';
 
 /**
  * `MonoCloudWebJSClient` is the core SDK entry point for integrating MonoCloud
@@ -1110,6 +1114,12 @@ export class MonoCloudWebJSClient {
 
     try {
       await this.callbackExchange;
+    } catch (error) {
+      if (!this.options.postCallback) {
+        removeCallbackParamsFromUrl();
+      }
+
+      throw error;
     } finally {
       this.callbackExchange = undefined;
     }

@@ -1760,6 +1760,101 @@ describe('signIn() Tests', () => {
     fetchSpy.assert();
   });
 
+  it('Redirect Mode - should remove the response parameters from the URL when the callback returns an error', async () => {
+    mockWindow
+      .setSearch(
+        '?tab=2&error=access_denied&error_description=Denied&state=state'
+      )
+      .setPathname('/callback')
+      .assert();
+
+    const historyState = { position: 3 };
+    Object.assign(window.history, { state: historyState });
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    const error = await instance.processCallback().catch(e => e);
+
+    expect(error).toBeInstanceOf(MonoCloudOPError);
+    expect(error.error).toBe('access_denied');
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      historyState,
+      '',
+      'http://localhost:3000/callback?tab=2'
+    );
+  });
+
+  it('Redirect Mode - should remove the response parameters from the URL when the code exchange fails', async () => {
+    const fetchSpy = fetchBuilder()
+      .configureMetadata()
+      .configureTokenEndpoint({
+        responseCode: 500,
+        body: 'grant_type=authorization_code&code=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcallback&code_verifier=codeVerifier',
+      })
+      .createSpy();
+
+    mockWindow
+      .setSearch('?code=code&state=state&iss=issuer')
+      .setPathname('/callback')
+      .assert();
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    const error = await instance.processCallback().catch(e => e);
+
+    expect(error).toBeInstanceOf(MonoCloudHttpError);
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      undefined,
+      '',
+      'http://localhost:3000/callback'
+    );
+    fetchSpy.assert();
+  });
+
+  it('Redirect Mode - should leave the URL alone and skip a custom postCallback when the callback fails', async () => {
+    mockWindow
+      .setSearch('?error=access_denied&state=state')
+      .setPathname('/callback')
+      .assert();
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    });
+
+    const postCallback = vi.fn();
+
+    const instance = testInstance({ storage: mockStorage, postCallback });
+
+    const error = await instance.processCallback().catch(e => e);
+
+    expect(error).toBeInstanceOf(MonoCloudOPError);
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+    expect(postCallback).not.toHaveBeenCalled();
+  });
+
   it('Popup Mode - should send the redirect callback through window.postMessage', async () => {
     fetchBuilder().createSpy();
 

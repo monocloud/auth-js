@@ -344,6 +344,34 @@ describe('signOut() Tests', () => {
     }
   );
 
+  it('Redirect Mode - should remove the state from the URL when the sign-out callback fails', async () => {
+    mockWindow
+      .setSearch('?tab=2&state=wrong-state')
+      .setPathname('/signout')
+      .assert();
+
+    const historyState = { position: 3 };
+    Object.assign(window.history, { state: historyState });
+
+    mockStorage.setCallbackState({
+      mode: 'redirect',
+      signOut: true,
+      state: 'state',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await expect(instance.processCallback()).rejects.toThrow(
+      'Sign out states mismatch'
+    );
+
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      historyState,
+      '',
+      'http://localhost:3000/signout?tab=2'
+    );
+  });
+
   it('Redirect Mode - should remove the state from the URL after a sign-out callback', async () => {
     mockWindow.setSearch('?tab=2&state=state').setPathname('/signout').assert();
 
