@@ -1,5 +1,18 @@
 # @monocloud/auth-react
 
+## 0.2.12
+
+### Patch Changes
+
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+- Updated dependencies [6869380]
+  - @monocloud/auth-web-js@0.2.12
+
 ## 0.2.11
 
 ### Patch Changes
