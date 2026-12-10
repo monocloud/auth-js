@@ -13,7 +13,7 @@
 <h1>Type Alias PostCallback</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">PostCallback</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">state</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/_monocloud_auth-react.CallbackState.html" class="tsd-signature-type tsd-kind-interface">CallbackState</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-comment tsd-typography"><p>Callback executed after sign-in or sign-out callback processing.</p>
-<p>The default implementation removes query parameters from the current URL on <code>signIn</code> (no navigation) or performs a full page reload to <code>returnUrl</code>. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.</p>
+<p>The default implementation navigates to <code>returnUrl</code> with a full page load when it resolves to the origin of <code>appUrl</code>; any other <code>returnUrl</code> is ignored with a console warning. Otherwise, after a redirect callback it removes only the OAuth/OIDC response parameters from the current URL, keeping the rest of the URL and <code>history.state</code>. After a popup or silent sign-in, or a local sign-out, it leaves the URL alone. No <code>postCallback</code> runs after a failed callback, but without a custom one the response parameters are still removed from the URL. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.</p>
 </div>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
@@ -26,7 +26,7 @@
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">state</span>: <a href="../interfaces/_monocloud_auth-react.CallbackState.html" class="tsd-signature-type tsd-kind-interface">CallbackState</a></span>
-<div class="tsd-comment tsd-typography"><p>Callback state.</p>
+<div class="tsd-comment tsd-typography"><p>Callback state. A sign-out state without <code>state</code> comes from a local sign-out.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></h4><p>Returns a promise or void. Execution continues once the callback completes.</p>
 </li></ul></li></ul></div><aside class="tsd-sources">
