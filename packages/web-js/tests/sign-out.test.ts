@@ -909,6 +909,76 @@ describe('signOut() Tests', () => {
     );
   });
 
+  it.each([
+    { mode: 'redirect' as const, returnUrl: '/bye' },
+    { mode: 'popup' as const, returnUrl: undefined },
+  ])(
+    'should call postCallback after clearing the session in a local sign-out ($mode mode)',
+    async ({ mode, returnUrl }) => {
+      fetchBuilder().createSpy();
+      vi.spyOn(window, 'open');
+
+      await setSession(mockStorage, {
+        user: { sub: 'sub' },
+        accessTokens: [],
+        authorizedScopes: 'openid',
+      });
+
+      const postCallback = vi.fn(() => {
+        mockStorage.expectNoSession();
+      });
+
+      const instance = testInstance({
+        storage: mockStorage,
+        federatedSignOut: false,
+        postCallback,
+      });
+
+      await instance.signOut({ mode, returnUrl });
+
+      expect(postCallback).toHaveBeenCalledExactlyOnceWith({
+        mode,
+        signOut: true,
+        returnUrl,
+      });
+      expect(postCallback.mock.calls[0]).not.toHaveProperty('0.state');
+      expect(window.open).not.toHaveBeenCalled();
+      expect(window.fetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should navigate to returnUrl after a local sign-out with the default postCallback', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow.setPathname('/account').setSearch('?tab=2').assert();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+    });
+
+    await instance.signOut({ returnUrl: '/bye' });
+
+    expect(window.location.href).toBe('http://localhost:3000/bye');
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('should leave the URL alone after a local sign-out without a returnUrl', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow.setPathname('/account').setSearch('?tab=2').assert();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+    });
+
+    await instance.signOut();
+
+    expect(window.location.href).toBe('http://localhost:3000/account?tab=2');
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+
   it('Redirect Mode - should drop a returnUrl that cannot be resolved and sign out without it', async () => {
     const warn = vi.spyOn(console, 'warn');
     const fetchSpy = fetchBuilder().configureMetadata().createSpy();
@@ -929,6 +999,29 @@ describe('signOut() Tests', () => {
     });
     expect(window.location.assign).toHaveBeenCalledOnce();
     fetchSpy.assert();
+  });
+
+  it('should drop a returnUrl that cannot be resolved from a local sign-out', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    fetchBuilder().createSpy();
+
+    const postCallback = vi.fn();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+      postCallback,
+    });
+
+    await instance.signOut({ returnUrl: 'http://[' });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Ignoring returnUrl "http://[" because it cannot be resolved against appUrl.'
+    );
+    expect(postCallback).toHaveBeenCalledExactlyOnceWith({
+      mode: 'redirect',
+      signOut: true,
+    });
   });
 
   it('Popup Mode - should clear session immediately even if state validation fails', async () => {

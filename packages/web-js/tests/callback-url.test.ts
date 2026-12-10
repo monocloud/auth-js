@@ -143,8 +143,8 @@ describe('Callback URL helpers', () => {
       { context: 'a popup sign-in', state: { mode: 'popup', state: 'xyz' } },
       { context: 'a silent sign-in', state: { mode: 'silent', state: 'xyz' } },
       {
-        context: 'a redirect state without a state',
-        state: { mode: 'redirect' },
+        context: 'a local sign-out',
+        state: { mode: 'redirect', signOut: true },
       },
     ])('leaves the URL alone after $context', ({ state }) => {
       mockWindow

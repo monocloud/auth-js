@@ -501,7 +501,7 @@ export class MonoCloudWebJSClient {
    * ```
    *
    * @param signOutOptions Optional configuration for the sign-out request.
-   * @returns A promise that resolves when the sign-out flow has been initiated (redirect mode) or completed (popup mode).
+   * @returns A promise that resolves when the sign-out flow has been initiated (redirect mode) or completed (popup mode or a local sign-out).
    */
   async signOut(signOutOptions?: SignOutOptions): Promise<void> {
     const mode = signOutOptions?.mode ?? 'redirect';
@@ -527,6 +527,7 @@ export class MonoCloudWebJSClient {
       await this.setSession();
 
       if (!federatedSignOut) {
+        await this.postCallbackFn({ mode, signOut: true, returnUrl });
         return;
       }
 
