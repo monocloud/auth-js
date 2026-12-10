@@ -278,6 +278,36 @@ describe('signOut() Tests', () => {
     });
   });
 
+  it('Redirect Mode - should process the sign-out callback in a tab with an opener when it matches the stored state', async () => {
+    mockWindow
+      .mockPostMessage()
+      .mockParentSide('popup')
+      .setSearch('?state=state')
+      .setPathname('/signout')
+      .assert();
+
+    const state: CallbackState = {
+      mode: 'redirect',
+      signOut: true,
+      state: 'state',
+    };
+
+    mockStorage.setCallbackState(state);
+
+    await setSession(mockStorage, {
+      user: { sub: 'sub' },
+      accessTokens: [],
+      authorizedScopes: 'openid',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    expect(mockWindow.parentPostMessage).not.toHaveBeenCalled();
+    mockStorage.expectCallbackStateRemoved().expectNoSession();
+  });
+
   it.each([
     { context: 'without a query', search: '' },
     { context: 'without a state', search: '?tab=2' },
@@ -321,14 +351,6 @@ describe('signOut() Tests', () => {
       .setSearch('?state=state')
       .setPathname('/signout')
       .assert();
-
-    const state: CallbackState = {
-      mode: 'popup',
-      signOut: true,
-      state: 'state',
-    };
-
-    mockStorage.setCallbackState(state);
 
     const instance = testInstance({
       storage: mockStorage,

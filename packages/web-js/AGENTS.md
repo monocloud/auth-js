@@ -19,7 +19,7 @@ Depends on `@monocloud/auth-core`. Exports: `.`, `./utils`, `./internal`.
 - **This is the browser base** — React (and future browser SDKs) wrap it as thin layers. Auth/session/token logic belongs here, not in the framework wrapper.
 - Browser-only: builds against the bundler tsconfig (`moduleResolution: bundler`, `target ES2020`). Keep runtime-agnostic OIDC concerns in `core`.
 - Navigation/callback behavior is exposed via the `postCallback` option so framework wrappers can avoid a full-page reload — keep that seam intact rather than baking in bespoke redirect props.
-- `processCallback()` completes a redirect callback only on that flow's callback URL with a `state` param, and keeps the stored state otherwise.
+- `processCallback()` completes a redirect callback only on that flow's callback URL with a `state` param, and keeps the stored state otherwise. A top-level window with an opener is a popup only when its URL doesn't match the redirect state in its own `sessionStorage`.
 
 ## Build / test
 

@@ -279,7 +279,12 @@ export class MonoCloudWebJSClient {
   }
 
   private get isPopup(): boolean {
-    return this.isTopLevel && this.isSameParent && this.hasOpener;
+    return (
+      this.isTopLevel &&
+      this.isSameParent &&
+      this.hasOpener &&
+      !this.isStoredRedirectCallback
+    );
   }
 
   private get mainWindow(): boolean {
@@ -315,7 +320,7 @@ export class MonoCloudWebJSClient {
     ).state;
   }
 
-  private get hasUnprocessedRedirectCallback(): boolean {
+  private get isStoredRedirectCallback(): boolean {
     let callbackState: CallbackState | undefined;
 
     try {
@@ -324,7 +329,7 @@ export class MonoCloudWebJSClient {
       return false;
     }
 
-    if (!this.mainWindow || !callbackState) {
+    if (!callbackState) {
       return false;
     }
 
@@ -334,6 +339,10 @@ export class MonoCloudWebJSClient {
       isPresent(state) &&
       (!callbackState.state || state === callbackState.state)
     );
+  }
+
+  private get hasUnprocessedRedirectCallback(): boolean {
+    return this.mainWindow && this.isStoredRedirectCallback;
   }
 
   /**
@@ -416,7 +425,7 @@ export class MonoCloudWebJSClient {
    * @returns A promise that resolves when callback processing is complete.
    */
   async processCallback(): Promise<void> {
-    if (!this.mainWindow) {
+    if (!this.callbackExchange && !this.mainWindow) {
       if (this.isCallbackPath) {
         this.postCallbackToParent();
       }

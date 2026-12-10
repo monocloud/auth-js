@@ -1677,6 +1677,80 @@ describe('signIn() Tests', () => {
     expect(window.fetch).not.toHaveBeenCalled();
   });
 
+  it('Redirect Mode - should process the callback in a tab with an opener when it matches the stored state', async () => {
+    const idToken = await generateIdToken({ nonce: 'nonce' });
+
+    const fetchSpy = fetchBuilder()
+      .configureMetadata()
+      .configureJwks()
+      .configureTokenEndpoint({
+        idToken,
+        body: 'grant_type=authorization_code&code=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcallback&code_verifier=codeVerifier',
+      })
+      .configureUserinfo()
+      .createSpy();
+
+    mockWindow
+      .mockPostMessage()
+      .mockParentSide('popup')
+      .setSearch('?state=state&code=code')
+      .setPathname('/callback')
+      .assert();
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    expect(mockWindow.parentPostMessage).not.toHaveBeenCalled();
+    mockStorage.expectCallbackStateRemoved().expectSession();
+    fetchSpy.assert();
+  });
+
+  it('Popup Mode - should post to the opener when its copied sessionStorage holds a stale redirect state', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow
+      .mockPostMessage()
+      .mockParentSide('popup')
+      .setSearch('?state=popup-state&code=code')
+      .setPathname('/callback')
+      .assert();
+
+    const stale: CallbackState = {
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'stale-state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    };
+
+    mockStorage.setCallbackState(stale);
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    expect(mockWindow.parentPostMessage).toHaveBeenCalledExactlyOnceWith(
+      {
+        source: 'monocloud-auth-web-js',
+        url: 'http://localhost:3000/callback?state=popup-state&code=code',
+      },
+      'http://localhost:3000'
+    );
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(mockStorage.getCallbackState()).toEqual(stale);
+  });
+
   it('Popup Mode - should throw an error if states mismatch', async () => {
     fetchBuilder().configureMetadata().createSpy();
 
