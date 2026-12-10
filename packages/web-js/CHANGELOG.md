@@ -1,5 +1,18 @@
 # @monocloud/auth-web-js
 
+## 0.2.12
+
+### Patch Changes
+
+- 6869380: - `processCallback()` now completes a redirect callback only when the current URL is that flow's callback URL and carries a `state` parameter. Coming back to the callback URL without one (Back, a bookmark, a typed URL, a duplicated tab) no longer rejects with "Sign in callback states mismatch" or "Sign out states mismatch". It resolves and keeps the pending state, so the real callback can still complete in that tab.
+- 6869380: - The default `postCallback` now cleans up the URL only after a redirect callback, and removes only the OAuth/OIDC response parameters (`code`, `state`, `session_state`, `iss`, the error parameters and, in a hash, the implicit and hybrid token parameters). The rest of the query and hash, and `history.state`, are kept. After popup and silent sign-ins it leaves the URL alone. It also cleans up the URL when it ignores a cross-origin `returnUrl`, which previously left the response parameters in place.
+  - `@monocloud/auth-web-js/internal` now exports `defaultPostCallback`, `stripCallbackParams` and `CALLBACK_PARAMS`, so framework wrappers can reuse the default behaviour and the callback-URL cleanup.
+- 6869380: - When a redirect callback fails and no custom `postCallback` is configured, the response parameters are now removed from the URL before `processCallback()` rejects. A custom `postCallback` is still not called after a failure.
+- 6869380: - A local sign-out (`federatedSignOut: false`) now calls `postCallback` with `{ mode, signOut: true, returnUrl }` and no `state`, so `SignOutOptions.returnUrl` is no longer ignored. The default `postCallback` navigates to it.
+- 6869380: - A tab opened with `window.open()` without `noopener`, or by `<a rel="opener">`, now completes its own redirect sign-in and sign-out instead of posting the callback to its opener. A window with an opener counts as a popup only when its URL doesn't match the redirect state stored in that tab.
+- 6869380: - In popups and silent sign-in iframes, `processCallback()` now settles only after `onSessionChange()` listeners have received their first value, as it already did in the main window.
+- 6869380: - `signIn()` and `signOut()` now drop a `returnUrl` that can't be resolved against `appUrl`, with a console warning, instead of letting it fail an otherwise successful sign-in. The default `postCallback` also warns and skips such a `returnUrl` from a previously stored state.
+
 ## 0.2.11
 
 ### Patch Changes
