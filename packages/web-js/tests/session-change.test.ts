@@ -980,6 +980,47 @@ describe('onSessionChange()', () => {
       );
     });
 
+    it.each([
+      { context: 'in a popup', frame: 'popup' },
+      { context: 'in an iframe', frame: 'silent' },
+    ])(
+      'settles only after a listener added in the same tick receives its session $context',
+      async ({ frame }) => {
+        mockWindow
+          .mockParentSide(frame)
+          .setSearch('?code=abc&state=xyz')
+          .setPathname('/callback')
+          .assert();
+
+        await setSession(mockStorage, storedSession());
+
+        const instance = testInstance({ storage: mockStorage });
+
+        const release = mockStorage.holdNextRead();
+
+        const settled = vi.fn();
+        const callback = instance.processCallback().then(settled);
+
+        const listener = vi.fn();
+        instance.onSessionChange(listener);
+        await flush();
+
+        expect(settled).not.toHaveBeenCalled();
+        expect(listener).not.toHaveBeenCalled();
+
+        release();
+        await callback;
+
+        expect(mockWindow.parentPostMessage).toHaveBeenCalledOnce();
+        expect(listener).toHaveBeenCalledExactlyOnceWith(
+          await instance.getSession()
+        );
+        expect(listener.mock.invocationCallOrder[0]).toBeLessThan(
+          settled.mock.invocationCallOrder[0]
+        );
+      }
+    );
+
     it('rejects only after a listener added in the same tick receives its session', async () => {
       vi.spyOn(window.sessionStorage, 'getItem').mockReturnValueOnce(
         '{ malformed_json'

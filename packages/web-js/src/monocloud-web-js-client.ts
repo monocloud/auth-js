@@ -425,15 +425,8 @@ export class MonoCloudWebJSClient {
    * @returns A promise that resolves when callback processing is complete.
    */
   async processCallback(): Promise<void> {
-    if (!this.callbackExchange && !this.mainWindow) {
-      if (this.isCallbackPath) {
-        this.postCallbackToParent();
-      }
-      return;
-    }
-
     try {
-      await this.completeRedirectCallback();
+      await this.completeCallback();
     } finally {
       this.markRedirectCallbackProcessed();
       await this.initialSessionsDelivered;
@@ -1095,9 +1088,16 @@ export class MonoCloudWebJSClient {
     }
   }
 
-  private async completeRedirectCallback(): Promise<void> {
+  private async completeCallback(): Promise<void> {
     if (this.callbackExchange) {
       await this.callbackExchange;
+      return;
+    }
+
+    if (!this.mainWindow) {
+      if (this.isCallbackPath) {
+        this.postCallbackToParent();
+      }
       return;
     }
 
