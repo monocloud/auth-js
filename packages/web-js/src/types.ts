@@ -272,7 +272,7 @@ export interface MonoCloudWebJSClientOptions {
   storage?: IStorage;
 
   /**
-   * Callback executed after a successful sign-in or sign-out callback. Useful for client-side router integration.
+   * Callback executed after a successful sign-in or sign-out, including a local sign-out. Useful for client-side router integration.
    */
   postCallback?: PostCallback;
 
@@ -345,11 +345,11 @@ export type InteractionMode =
 /**
  * Callback executed after sign-in or sign-out callback processing.
  *
- * The default implementation removes query parameters from the current URL on `signIn` (no navigation) or performs a full page reload to `returnUrl`. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.
+ * The default implementation navigates to `returnUrl` with a full page load when it resolves to the origin of `appUrl`; any other `returnUrl` is ignored with a console warning. Otherwise, after a redirect callback it removes only the OAuth/OIDC response parameters from the current URL, keeping the rest of the URL and `history.state`. After a popup or silent sign-in, or a local sign-out, it leaves the URL alone. No `postCallback` runs after a failed callback, but without a custom one the response parameters are still removed from the URL. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.
  *
  * @category Types (Handler)
  *
- * @param state Callback state.
+ * @param state Callback state. A sign-out state without `state` comes from a local sign-out.
  * @returns Returns a promise or void. Execution continues once the callback completes.
  */
 export type PostCallback = (state: CallbackState) => Promise<void> | void;

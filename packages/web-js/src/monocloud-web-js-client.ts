@@ -50,6 +50,11 @@ import {
 } from '@monocloud/auth-core';
 import { MonoCloudJsError } from './monocloud-js-error';
 import { withDedupedLock } from './lock';
+import {
+  defaultPostCallback,
+  removeCallbackParamsFromUrl,
+  resolveReturnUrl,
+} from './utils/callback-url';
 
 /**
  * `MonoCloudWebJSClient` is the core SDK entry point for integrating MonoCloud
@@ -88,30 +93,8 @@ export class MonoCloudWebJSClient {
 
   private readonly options: MonoCloudWebJSClientOptions;
 
-  private postCallbackFn: PostCallback = state => {
-    if (!state.returnUrl) {
-      const url = new URL(window.location.href);
-      url.search = '';
-      url.hash = '';
-      history.replaceState({}, document.title, url.href);
-      return;
-    }
-
-    const resolved = new URL(state.returnUrl, this.appUrl);
-    if (resolved.origin !== this.appOrigin) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        `Ignoring returnUrl "${state.returnUrl}" because it resolves to a different origin than appUrl.`
-      );
-      return;
-    }
-
-    // eslint-disable-next-line no-console
-    console.warn(
-      'Warning: The default behavior for return URL is to perform a full page reload, which resets all data when using MemoryStorage. To integrate with a client-side router, pass a custom postCallback() function during client initialization.'
-    );
-    window.location.href = resolved.href;
-  };
+  private postCallbackFn: PostCallback = state =>
+    defaultPostCallback(state, this.appUrl);
 
   private readonly onSessionCreating?: OnSessionCreating;
 
@@ -212,6 +195,12 @@ export class MonoCloudWebJSClient {
     return `${this.lockKey}.${parts.filter(isPresent).join('.')}`;
   }
 
+  private resolvableReturnUrl(returnUrl?: string): string | undefined {
+    return returnUrl === undefined || resolveReturnUrl(returnUrl, this.appUrl)
+      ? returnUrl
+      : undefined;
+  }
+
   private set redirectCallbackState(state: CallbackState | undefined) {
     if (!state) {
       window.sessionStorage.removeItem(this.callbackStateKey);
@@ -279,14 +268,48 @@ export class MonoCloudWebJSClient {
   }
 
   private get isPopup(): boolean {
-    return this.isTopLevel && this.isSameParent && this.hasOpener;
+    return (
+      this.isTopLevel &&
+      this.isSameParent &&
+      this.hasOpener &&
+      !this.isStoredRedirectCallback
+    );
   }
 
   private get mainWindow(): boolean {
     return !this.isIframe && !this.isPopup;
   }
 
-  private get hasUnprocessedRedirectCallback(): boolean {
+  private get currentUri(): string {
+    const { origin, pathname } = new URL(window.location.href);
+    return removeTrailingSlash(`${origin}${pathname}`);
+  }
+
+  private get isCallbackPath(): boolean {
+    return [this.redirectUri, this.signOutRedirectUri].includes(
+      this.currentUri
+    );
+  }
+
+  private callbackUrlState(callbackState: CallbackState): string | undefined {
+    const callbackUri = callbackState.signOut
+      ? this.signOutRedirectUri
+      : this.redirectUri;
+
+    if (this.currentUri !== callbackUri) {
+      return undefined;
+    }
+
+    const { search, hash } = new URL(window.location.href);
+
+    return parseCallbackParams(
+      callbackState.signOut || callbackState.responseType === 'code'
+        ? search
+        : hash
+    ).state;
+  }
+
+  private get isStoredRedirectCallback(): boolean {
     let callbackState: CallbackState | undefined;
 
     try {
@@ -295,28 +318,20 @@ export class MonoCloudWebJSClient {
       return false;
     }
 
-    if (!this.mainWindow || !callbackState) {
+    if (!callbackState) {
       return false;
     }
 
-    const currentUrl = new URL(window.location.href);
-    const currentPath = removeTrailingSlash(
-      `${currentUrl.origin}${currentUrl.pathname}`
-    );
-    const callbackPath = callbackState.signOut
-      ? this.signOutRedirectUri
-      : this.redirectUri;
-    const callbackParams = parseCallbackParams(
-      callbackState.signOut || callbackState.responseType === 'code'
-        ? currentUrl.search
-        : currentUrl.hash
-    );
+    const state = this.callbackUrlState(callbackState);
 
     return (
-      currentPath === callbackPath &&
-      isPresent(callbackParams.state) &&
-      (!callbackState.state || callbackParams.state === callbackState.state)
+      isPresent(state) &&
+      (!callbackState.state || state === callbackState.state)
     );
+  }
+
+  private get hasUnprocessedRedirectCallback(): boolean {
+    return this.mainWindow && this.isStoredRedirectCallback;
   }
 
   /**
@@ -399,23 +414,8 @@ export class MonoCloudWebJSClient {
    * @returns A promise that resolves when callback processing is complete.
    */
   async processCallback(): Promise<void> {
-    const currentUrl = new URL(window.location.href);
-    const currentPath = removeTrailingSlash(
-      `${currentUrl.origin}${currentUrl.pathname}`
-    );
-
-    const isSignInPath = currentPath === this.redirectUri;
-    const isSignOutPath = currentPath === this.signOutRedirectUri;
-
-    if (!this.mainWindow) {
-      if (isSignInPath || isSignOutPath) {
-        this.postCallbackToParent();
-      }
-      return;
-    }
-
     try {
-      await this.completeRedirectCallback(isSignInPath, isSignOutPath);
+      await this.completeCallback();
     } finally {
       this.markRedirectCallbackProcessed();
       await this.initialSessionsDelivered;
@@ -461,7 +461,7 @@ export class MonoCloudWebJSClient {
 
     const callbackStateOverrides: Partial<CallbackState> = {
       maxAge: signInOptions?.maxAge,
-      returnUrl: signInOptions?.returnUrl,
+      returnUrl: this.resolvableReturnUrl(signInOptions?.returnUrl),
       appState: signInOptions?.appState,
     };
 
@@ -505,7 +505,7 @@ export class MonoCloudWebJSClient {
    * ```
    *
    * @param signOutOptions Optional configuration for the sign-out request.
-   * @returns A promise that resolves when the sign-out flow has been initiated (redirect mode) or completed (popup mode).
+   * @returns A promise that resolves when the sign-out flow has been initiated (redirect mode) or completed (popup mode or a local sign-out).
    */
   async signOut(signOutOptions?: SignOutOptions): Promise<void> {
     const mode = signOutOptions?.mode ?? 'redirect';
@@ -518,6 +518,8 @@ export class MonoCloudWebJSClient {
       );
     }
 
+    const returnUrl = this.resolvableReturnUrl(signOutOptions?.returnUrl);
+
     const ref =
       federatedSignOut && mode === 'popup' ? this.createRef(mode) : undefined;
 
@@ -529,6 +531,7 @@ export class MonoCloudWebJSClient {
       await this.setSession();
 
       if (!federatedSignOut) {
+        await this.postCallbackFn({ mode, signOut: true, returnUrl });
         return;
       }
 
@@ -552,7 +555,7 @@ export class MonoCloudWebJSClient {
         mode,
         state,
         signOut: true,
-        returnUrl: signOutOptions?.returnUrl,
+        returnUrl,
       };
 
       if (mode === 'redirect') {
@@ -1077,12 +1080,16 @@ export class MonoCloudWebJSClient {
     }
   }
 
-  private async completeRedirectCallback(
-    isSignInPath: boolean,
-    isSignOutPath: boolean
-  ): Promise<void> {
+  private async completeCallback(): Promise<void> {
     if (this.callbackExchange) {
       await this.callbackExchange;
+      return;
+    }
+
+    if (!this.mainWindow) {
+      if (this.isCallbackPath) {
+        this.postCallbackToParent();
+      }
       return;
     }
 
@@ -1090,30 +1097,29 @@ export class MonoCloudWebJSClient {
 
     try {
       callbackState = this.redirectCallbackState;
-    } finally {
+    } catch (error) {
       this.redirectCallbackState = undefined;
+      throw error;
     }
 
-    if (!callbackState) {
+    if (!callbackState || !isPresent(this.callbackUrlState(callbackState))) {
       return;
     }
 
-    if (isSignInPath && !callbackState.signOut) {
-      this.callbackExchange = this.internalProcessSignInCallback(
-        window.location.href,
-        callbackState
-      );
-    } else if (isSignOutPath && callbackState.signOut) {
-      this.callbackExchange = this.internalProcessSignOutCallback(
-        window.location.href,
-        callbackState
-      );
-    } else {
-      return;
-    }
+    this.redirectCallbackState = undefined;
+
+    this.callbackExchange = callbackState.signOut
+      ? this.internalProcessSignOutCallback(window.location.href, callbackState)
+      : this.internalProcessSignInCallback(window.location.href, callbackState);
 
     try {
       await this.callbackExchange;
+    } catch (error) {
+      if (!this.options.postCallback) {
+        removeCallbackParamsFromUrl();
+      }
+
+      throw error;
     } finally {
       this.callbackExchange = undefined;
     }

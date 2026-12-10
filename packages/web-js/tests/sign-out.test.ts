@@ -278,7 +278,7 @@ describe('signOut() Tests', () => {
     });
   });
 
-  it('Popup Mode - should process signout callback', async () => {
+  it('Redirect Mode - should process the sign-out callback in a tab with an opener when it matches the stored state', async () => {
     mockWindow
       .mockPostMessage()
       .mockParentSide('popup')
@@ -287,12 +287,119 @@ describe('signOut() Tests', () => {
       .assert();
 
     const state: CallbackState = {
-      mode: 'popup',
+      mode: 'redirect',
       signOut: true,
       state: 'state',
     };
 
     mockStorage.setCallbackState(state);
+
+    await setSession(mockStorage, {
+      user: { sub: 'sub' },
+      accessTokens: [],
+      authorizedScopes: 'openid',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    expect(mockWindow.parentPostMessage).not.toHaveBeenCalled();
+    mockStorage.expectCallbackStateRemoved().expectNoSession();
+  });
+
+  it.each([
+    { context: 'without a query', search: '' },
+    { context: 'without a state', search: '?tab=2' },
+  ])(
+    'Redirect Mode - should resolve without signing out and keep the stored state when the sign-out URL is $context',
+    async ({ search }) => {
+      fetchBuilder().createSpy();
+
+      mockWindow.setSearch(search).setPathname('/signout').assert();
+
+      const state: CallbackState = {
+        mode: 'redirect',
+        signOut: true,
+        state: 'state',
+      };
+
+      mockStorage.setCallbackState(state);
+
+      const session: MonoCloudSession = {
+        user: { sub: 'sub' },
+        accessTokens: [],
+        authorizedScopes: 'openid',
+      };
+
+      await setSession(mockStorage, session);
+
+      const instance = testInstance({ storage: mockStorage });
+
+      await expect(instance.processCallback()).resolves.toBeUndefined();
+
+      expect(mockStorage.getCallbackState()).toEqual(state);
+      mockStorage.expectSession(session);
+      expect(window.fetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it('Redirect Mode - should remove the state from the URL when the sign-out callback fails', async () => {
+    mockWindow
+      .setSearch('?tab=2&state=wrong-state')
+      .setPathname('/signout')
+      .assert();
+
+    const historyState = { position: 3 };
+    Object.assign(window.history, { state: historyState });
+
+    mockStorage.setCallbackState({
+      mode: 'redirect',
+      signOut: true,
+      state: 'state',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await expect(instance.processCallback()).rejects.toThrow(
+      'Sign out states mismatch'
+    );
+
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      historyState,
+      '',
+      'http://localhost:3000/signout?tab=2'
+    );
+  });
+
+  it('Redirect Mode - should remove the state from the URL after a sign-out callback', async () => {
+    mockWindow.setSearch('?tab=2&state=state').setPathname('/signout').assert();
+
+    mockStorage.setCallbackState({
+      mode: 'redirect',
+      signOut: true,
+      state: 'state',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    mockStorage.expectCallbackStateRemoved();
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      undefined,
+      '',
+      'http://localhost:3000/signout?tab=2'
+    );
+  });
+
+  it('Popup Mode - should process signout callback', async () => {
+    mockWindow
+      .mockPostMessage()
+      .mockParentSide('popup')
+      .setSearch('?state=state')
+      .setPathname('/signout')
+      .assert();
 
     const instance = testInstance({
       storage: mockStorage,
@@ -830,6 +937,121 @@ describe('signOut() Tests', () => {
     );
   });
 
+  it.each([
+    { mode: 'redirect' as const, returnUrl: '/bye' },
+    { mode: 'popup' as const, returnUrl: undefined },
+  ])(
+    'should call postCallback after clearing the session in a local sign-out ($mode mode)',
+    async ({ mode, returnUrl }) => {
+      fetchBuilder().createSpy();
+      vi.spyOn(window, 'open');
+
+      await setSession(mockStorage, {
+        user: { sub: 'sub' },
+        accessTokens: [],
+        authorizedScopes: 'openid',
+      });
+
+      const postCallback = vi.fn(() => {
+        mockStorage.expectNoSession();
+      });
+
+      const instance = testInstance({
+        storage: mockStorage,
+        federatedSignOut: false,
+        postCallback,
+      });
+
+      await instance.signOut({ mode, returnUrl });
+
+      expect(postCallback).toHaveBeenCalledExactlyOnceWith({
+        mode,
+        signOut: true,
+        returnUrl,
+      });
+      expect(postCallback.mock.calls[0]).not.toHaveProperty('0.state');
+      expect(window.open).not.toHaveBeenCalled();
+      expect(window.fetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should navigate to returnUrl after a local sign-out with the default postCallback', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow.setPathname('/account').setSearch('?tab=2').assert();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+    });
+
+    await instance.signOut({ returnUrl: '/bye' });
+
+    expect(window.location.href).toBe('http://localhost:3000/bye');
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('should leave the URL alone after a local sign-out without a returnUrl', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow.setPathname('/account').setSearch('?tab=2').assert();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+    });
+
+    await instance.signOut();
+
+    expect(window.location.href).toBe('http://localhost:3000/account?tab=2');
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('Redirect Mode - should drop a returnUrl that cannot be resolved and sign out without it', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+    mockWindow.assert();
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.signOut({ returnUrl: '//' });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Ignoring returnUrl "//" because it cannot be resolved against appUrl.'
+    );
+    expect(mockStorage.getCallbackState()).toEqual({
+      mode: 'redirect',
+      signOut: true,
+      state: expect.any(String),
+    });
+    expect(window.location.assign).toHaveBeenCalledOnce();
+    fetchSpy.assert();
+  });
+
+  it('should drop a returnUrl that cannot be resolved from a local sign-out', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    fetchBuilder().createSpy();
+
+    const postCallback = vi.fn();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      federatedSignOut: false,
+      postCallback,
+    });
+
+    await instance.signOut({ returnUrl: 'http://[' });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Ignoring returnUrl "http://[" because it cannot be resolved against appUrl.'
+    );
+    expect(postCallback).toHaveBeenCalledExactlyOnceWith({
+      mode: 'redirect',
+      signOut: true,
+    });
+  });
+
   it('Popup Mode - should clear session immediately even if state validation fails', async () => {
     const fetchSpy = fetchBuilder().configureMetadata().createSpy();
 
@@ -994,6 +1216,6 @@ describe('signOut() Tests', () => {
 
     await expect(instance.processCallback()).resolves.toBeUndefined();
 
-    mockStorage.expectCallbackStateRemoved().expectNoSession();
+    mockStorage.expectCallbackState().expectNoSession();
   });
 });

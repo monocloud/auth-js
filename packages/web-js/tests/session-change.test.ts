@@ -644,6 +644,30 @@ describe('onSessionChange()', () => {
       );
     });
 
+    it('makes a concurrent processCallback() in a tab with an opener settle with the in-flight exchange', async () => {
+      const exchange = deferred();
+
+      mockWindow.mockParentSide('popup');
+
+      const instance = signInCallbackClient({
+        onSessionCreating: () => exchange.promise,
+      });
+
+      const first = instance.processCallback();
+      const settled = vi.fn();
+      const second = instance.processCallback().then(settled);
+      await flush();
+
+      expect(settled).not.toHaveBeenCalled();
+
+      exchange.resolve();
+      await Promise.all([first, second]);
+
+      expect(await instance.getSession()).toBeDefined();
+      expect(settled).toHaveBeenCalledOnce();
+      expect(mockWindow.parentPostMessage).not.toHaveBeenCalled();
+    });
+
     it('rejects a concurrent processCallback() with the in-flight exchange error', async () => {
       const exchange = deferred();
       const instance = signInCallbackClient({
@@ -799,6 +823,33 @@ describe('onSessionChange()', () => {
       expect(listener).toHaveBeenCalledExactlyOnceWith(session);
     });
 
+    it('holds the first value in a tab with an opener until processCallback() completes its own callback', async () => {
+      const idToken = await generateIdToken();
+
+      const fetchSpy = fetchBuilder()
+        .configureMetadata()
+        .configureTokenEndpoint({ accessToken: 'new-at', idToken })
+        .createSpy();
+
+      mockWindow.mockParentSide('popup');
+
+      const instance = codeCallbackClient();
+
+      const listener = vi.fn();
+      instance.onSessionChange(listener);
+      await flush();
+
+      expect(listener).not.toHaveBeenCalled();
+
+      await instance.processCallback();
+
+      const session = await instance.getSession();
+      expect(session?.accessTokens?.[0].accessToken).toBe('new-at');
+      expect(listener).toHaveBeenCalledExactlyOnceWith(session);
+      expect(mockWindow.parentPostMessage).not.toHaveBeenCalled();
+      fetchSpy.assert();
+    });
+
     it('delivers the stored session before processCallback() rejects after a failed callback', async () => {
       await setSession(mockStorage, storedSession());
 
@@ -830,7 +881,12 @@ describe('onSessionChange()', () => {
     });
 
     it.each([
-      { context: 'in a popup', frame: 'popup' },
+      { context: 'in a popup', frame: 'popup', stored: null },
+      {
+        context: 'in a popup holding a stale copy of a redirect state',
+        frame: 'popup',
+        stored: { ...codeState, state: 'stale' },
+      },
       { context: 'in an iframe', frame: 'silent' },
       { context: 'on a non-callback path', pathname: '/dashboard' },
       {
@@ -923,6 +979,47 @@ describe('onSessionChange()', () => {
         settled.mock.invocationCallOrder[0]
       );
     });
+
+    it.each([
+      { context: 'in a popup', frame: 'popup' },
+      { context: 'in an iframe', frame: 'silent' },
+    ])(
+      'settles only after a listener added in the same tick receives its session $context',
+      async ({ frame }) => {
+        mockWindow
+          .mockParentSide(frame)
+          .setSearch('?code=abc&state=xyz')
+          .setPathname('/callback')
+          .assert();
+
+        await setSession(mockStorage, storedSession());
+
+        const instance = testInstance({ storage: mockStorage });
+
+        const release = mockStorage.holdNextRead();
+
+        const settled = vi.fn();
+        const callback = instance.processCallback().then(settled);
+
+        const listener = vi.fn();
+        instance.onSessionChange(listener);
+        await flush();
+
+        expect(settled).not.toHaveBeenCalled();
+        expect(listener).not.toHaveBeenCalled();
+
+        release();
+        await callback;
+
+        expect(mockWindow.parentPostMessage).toHaveBeenCalledOnce();
+        expect(listener).toHaveBeenCalledExactlyOnceWith(
+          await instance.getSession()
+        );
+        expect(listener.mock.invocationCallOrder[0]).toBeLessThan(
+          settled.mock.invocationCallOrder[0]
+        );
+      }
+    );
 
     it('rejects only after a listener added in the same tick receives its session', async () => {
       vi.spyOn(window.sessionStorage, 'getItem').mockReturnValueOnce(
