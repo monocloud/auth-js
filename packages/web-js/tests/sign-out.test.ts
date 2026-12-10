@@ -909,6 +909,28 @@ describe('signOut() Tests', () => {
     );
   });
 
+  it('Redirect Mode - should drop a returnUrl that cannot be resolved and sign out without it', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+    mockWindow.assert();
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.signOut({ returnUrl: '//' });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Ignoring returnUrl "//" because it cannot be resolved against appUrl.'
+    );
+    expect(mockStorage.getCallbackState()).toEqual({
+      mode: 'redirect',
+      signOut: true,
+      state: expect.any(String),
+    });
+    expect(window.location.assign).toHaveBeenCalledOnce();
+    fetchSpy.assert();
+  });
+
   it('Popup Mode - should clear session immediately even if state validation fails', async () => {
     const fetchSpy = fetchBuilder().configureMetadata().createSpy();
 

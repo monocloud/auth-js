@@ -81,6 +81,21 @@ export const removeCallbackParamsFromUrl = (): void => {
   }
 };
 
+export const resolveReturnUrl = (
+  returnUrl: string,
+  appUrl: string
+): URL | undefined => {
+  try {
+    return new URL(returnUrl, appUrl);
+  } catch {
+    // eslint-disable-next-line no-console
+    console.warn(
+      `Ignoring returnUrl "${returnUrl}" because it cannot be resolved against appUrl.`
+    );
+    return undefined;
+  }
+};
+
 /**
  * The default `postCallback` of `MonoCloudWebJSClient`, which runs when the client is created without one.
  *
@@ -111,9 +126,11 @@ export const defaultPostCallback = (
   state: CallbackState,
   appUrl: string
 ): void => {
-  if (state.returnUrl) {
-    const returnUrl = new URL(state.returnUrl, appUrl);
+  const returnUrl = state.returnUrl
+    ? resolveReturnUrl(state.returnUrl, appUrl)
+    : undefined;
 
+  if (returnUrl) {
     if (returnUrl.origin === new URL(appUrl).origin) {
       // eslint-disable-next-line no-console
       console.warn(

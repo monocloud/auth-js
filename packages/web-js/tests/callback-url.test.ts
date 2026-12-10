@@ -183,6 +183,16 @@ describe('Callback URL helpers', () => {
         returnUrl: 'https://evil.com/phish',
         warning: 'different origin',
       },
+      {
+        context: 'cannot be resolved',
+        returnUrl: 'http://[',
+        warning: 'cannot be resolved',
+      },
+      {
+        context: 'is an empty scheme-relative URL',
+        returnUrl: '//',
+        warning: 'cannot be resolved',
+      },
     ])(
       'warns and cleans up the URL instead when the returnUrl $context',
       ({ returnUrl, warning }) => {

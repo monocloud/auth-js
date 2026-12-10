@@ -50,7 +50,7 @@ import {
 } from '@monocloud/auth-core';
 import { MonoCloudJsError } from './monocloud-js-error';
 import { withDedupedLock } from './lock';
-import { defaultPostCallback } from './utils/callback-url';
+import { defaultPostCallback, resolveReturnUrl } from './utils/callback-url';
 
 /**
  * `MonoCloudWebJSClient` is the core SDK entry point for integrating MonoCloud
@@ -189,6 +189,12 @@ export class MonoCloudWebJSClient {
 
   private dedupeKey(...parts: (string | boolean | undefined)[]): string {
     return `${this.lockKey}.${parts.filter(isPresent).join('.')}`;
+  }
+
+  private resolvableReturnUrl(returnUrl?: string): string | undefined {
+    return returnUrl === undefined || resolveReturnUrl(returnUrl, this.appUrl)
+      ? returnUrl
+      : undefined;
   }
 
   private set redirectCallbackState(state: CallbackState | undefined) {
@@ -451,7 +457,7 @@ export class MonoCloudWebJSClient {
 
     const callbackStateOverrides: Partial<CallbackState> = {
       maxAge: signInOptions?.maxAge,
-      returnUrl: signInOptions?.returnUrl,
+      returnUrl: this.resolvableReturnUrl(signInOptions?.returnUrl),
       appState: signInOptions?.appState,
     };
 
@@ -508,6 +514,8 @@ export class MonoCloudWebJSClient {
       );
     }
 
+    const returnUrl = this.resolvableReturnUrl(signOutOptions?.returnUrl);
+
     const ref =
       federatedSignOut && mode === 'popup' ? this.createRef(mode) : undefined;
 
@@ -542,7 +550,7 @@ export class MonoCloudWebJSClient {
         mode,
         state,
         signOut: true,
-        returnUrl: signOutOptions?.returnUrl,
+        returnUrl,
       };
 
       if (mode === 'redirect') {

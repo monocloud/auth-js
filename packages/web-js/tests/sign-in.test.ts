@@ -181,6 +181,46 @@ describe('signIn() Tests', () => {
     fetchSpy.assert();
   });
 
+  it.each([
+    { context: 'an invalid host', returnUrl: 'http://[' },
+    { context: 'no host', returnUrl: '//' },
+  ])(
+    'Redirect Mode - should drop a returnUrl with $context and sign in without it',
+    async ({ returnUrl }) => {
+      const warn = vi.spyOn(console, 'warn');
+      const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+      mockWindow.assert();
+
+      const instance = testInstance({ storage: mockStorage });
+
+      await instance.signIn({ returnUrl });
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        `Ignoring returnUrl "${returnUrl}" because it cannot be resolved against appUrl.`
+      );
+      mockStorage.expectCallbackStateMode('redirect');
+      expect(mockStorage.getCallbackState()).not.toHaveProperty('returnUrl');
+      expect(window.location.assign).toHaveBeenCalledOnce();
+      fetchSpy.assert();
+    }
+  );
+
+  it('Redirect Mode - should keep a resolvable returnUrl in the callback state', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+    mockWindow.assert();
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.signIn({ returnUrl: '/dashboard?tab=2' });
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(mockStorage.getCallbackState()?.returnUrl).toBe('/dashboard?tab=2');
+    fetchSpy.assert();
+  });
+
   it('Redirect Mode - should throw when called from inside an iframe', async () => {
     mockWindow.mockParentSide('silent').assert();
 
@@ -604,6 +644,49 @@ describe('signIn() Tests', () => {
     fetchSpy.assert();
 
     warnSpy.mockRestore();
+  });
+
+  it('should complete the sign-in and warn when an older stored state has a returnUrl that cannot be resolved', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const idToken = await generateIdToken({ nonce: 'nonce' });
+
+    const fetchSpy = fetchBuilder()
+      .configureMetadata()
+      .configureJwks()
+      .configureTokenEndpoint({
+        idToken,
+        body: 'grant_type=authorization_code&code=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcallback&code_verifier=codeVerifier',
+      })
+      .configureUserinfo()
+      .createSpy();
+
+    mockWindow
+      .setSearch('?state=state&code=code')
+      .setPathname('/callback')
+      .assert();
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+      returnUrl: 'http://[',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await expect(instance.processCallback()).resolves.toBeUndefined();
+
+    mockStorage.expectCallbackStateRemoved().expectSession();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Ignoring returnUrl "http://[" because it cannot be resolved against appUrl.'
+    );
+    expect(window.location.href).toBe(
+      'http://localhost:3000/callback?state=state&code=code'
+    );
+    fetchSpy.assert();
   });
 
   it('should remove only the response parameters from the URL after a redirect callback', async () => {
