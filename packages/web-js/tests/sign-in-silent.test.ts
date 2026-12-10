@@ -104,6 +104,46 @@ describe('instance.signInSilent() Tests', () => {
     await promise.catch(() => {});
   });
 
+  it('should leave the URL alone after signing in with the default postCallback', async () => {
+    const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+    mockWindow.setSearch('?tab=2').setHash('#top').assert();
+    const { getSrc } = mountIframe();
+
+    const instance = testInstance({
+      storage: mockStorage,
+      validateIdToken: false,
+      fetchUserinfo: false,
+    });
+
+    const promise = instance.signInSilent();
+
+    await vi.waitFor(() => {
+      expect(getSrc()).toMatch(urlRegex);
+    });
+
+    const state = new URL(getSrc()).searchParams.get('state');
+
+    fetchSpy.configureTokenEndpoint({ idToken: await generateIdToken() });
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          source: 'monocloud-auth-web-js',
+          url: `http://localhost:3000/callback?code=code&state=${state}`,
+        },
+        source: window,
+        origin: 'http://localhost:3000',
+      })
+    );
+
+    await expect(promise).resolves.toBeDefined();
+
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('http://localhost:3000/?tab=2#top');
+    fetchSpy.assert();
+  });
+
   it('should establish a new session on success (Authorization Code)', async () => {
     const fetchSpy = fetchBuilder()
       .configureMetadata()

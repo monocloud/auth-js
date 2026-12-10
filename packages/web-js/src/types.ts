@@ -345,7 +345,7 @@ export type InteractionMode =
 /**
  * Callback executed after sign-in or sign-out callback processing.
  *
- * The default implementation removes query parameters from the current URL on `signIn` (no navigation) or performs a full page reload to `returnUrl`. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.
+ * The default implementation navigates to `returnUrl` with a full page load when it resolves to the origin of `appUrl`; any other `returnUrl` is ignored with a console warning. Otherwise, after a redirect callback it removes only the OAuth/OIDC response parameters from the current URL, keeping the rest of the URL and `history.state`. After a popup or silent sign-in it leaves the URL alone. Provide a custom implementation to integrate with a client-side router and avoid full page reloads.
  *
  * @category Types (Handler)
  *

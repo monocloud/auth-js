@@ -50,6 +50,7 @@ import {
 } from '@monocloud/auth-core';
 import { MonoCloudJsError } from './monocloud-js-error';
 import { withDedupedLock } from './lock';
+import { defaultPostCallback } from './utils/callback-url';
 
 /**
  * `MonoCloudWebJSClient` is the core SDK entry point for integrating MonoCloud
@@ -88,30 +89,8 @@ export class MonoCloudWebJSClient {
 
   private readonly options: MonoCloudWebJSClientOptions;
 
-  private postCallbackFn: PostCallback = state => {
-    if (!state.returnUrl) {
-      const url = new URL(window.location.href);
-      url.search = '';
-      url.hash = '';
-      history.replaceState({}, document.title, url.href);
-      return;
-    }
-
-    const resolved = new URL(state.returnUrl, this.appUrl);
-    if (resolved.origin !== this.appOrigin) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        `Ignoring returnUrl "${state.returnUrl}" because it resolves to a different origin than appUrl.`
-      );
-      return;
-    }
-
-    // eslint-disable-next-line no-console
-    console.warn(
-      'Warning: The default behavior for return URL is to perform a full page reload, which resets all data when using MemoryStorage. To integrate with a client-side router, pass a custom postCallback() function during client initialization.'
-    );
-    window.location.href = resolved.href;
-  };
+  private postCallbackFn: PostCallback = state =>
+    defaultPostCallback(state, this.appUrl);
 
   private readonly onSessionCreating?: OnSessionCreating;
 

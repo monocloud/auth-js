@@ -344,6 +344,27 @@ describe('signOut() Tests', () => {
     }
   );
 
+  it('Redirect Mode - should remove the state from the URL after a sign-out callback', async () => {
+    mockWindow.setSearch('?tab=2&state=state').setPathname('/signout').assert();
+
+    mockStorage.setCallbackState({
+      mode: 'redirect',
+      signOut: true,
+      state: 'state',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    mockStorage.expectCallbackStateRemoved();
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      undefined,
+      '',
+      'http://localhost:3000/signout?tab=2'
+    );
+  });
+
   it('Popup Mode - should process signout callback', async () => {
     mockWindow
       .mockPostMessage()

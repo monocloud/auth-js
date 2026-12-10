@@ -606,6 +606,50 @@ describe('signIn() Tests', () => {
     warnSpy.mockRestore();
   });
 
+  it('should remove only the response parameters from the URL after a redirect callback', async () => {
+    const idToken = await generateIdToken({ nonce: 'nonce' });
+
+    const fetchSpy = fetchBuilder()
+      .configureMetadata()
+      .configureJwks()
+      .configureTokenEndpoint({
+        idToken,
+        body: 'grant_type=authorization_code&code=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcallback&code_verifier=codeVerifier',
+      })
+      .configureUserinfo()
+      .createSpy();
+
+    mockWindow
+      .setSearch('?tab=2&code=code&state=state&iss=https%3A%2F%2Fexample.com')
+      .setHash('#top')
+      .setPathname('/callback')
+      .assert();
+
+    const historyState = { position: 3 };
+    Object.assign(window.history, { state: historyState });
+
+    mockStorage.setCallbackState({
+      codeVerifier: 'codeVerifier',
+      nonce: 'nonce',
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'code',
+    });
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await instance.processCallback();
+
+    mockStorage.expectSession();
+    expect(window.history.replaceState).toHaveBeenCalledExactlyOnceWith(
+      historyState,
+      '',
+      'http://localhost:3000/callback?tab=2#top'
+    );
+    fetchSpy.assert();
+  });
+
   it('should use default path for processing callback if the callback path is undefined', async () => {
     const idToken = await generateIdToken({ nonce: 'nonce' });
 
@@ -2252,6 +2296,54 @@ describe('signIn() Tests', () => {
       expect(savedSession).toEqual(expectedSession);
     });
 
+    fetchSpy.assert();
+  });
+
+  it('Popup Mode - should leave the URL alone after signing in with the default postCallback', async () => {
+    const fetchSpy = fetchBuilder().configureMetadata().createSpy();
+
+    mockWindow.setSearch('?tab=2').setHash('#top').assert();
+
+    const mockPopup = {
+      close: vi.fn(),
+      closed: false,
+      location: { href: '' },
+    } as unknown as Window;
+
+    vi.spyOn(window, 'open').mockReturnValue(mockPopup);
+
+    const instance = testInstance({
+      storage: mockStorage,
+      validateIdToken: false,
+      fetchUserinfo: false,
+    });
+
+    const signInPromise = instance.signIn({ mode: 'popup' });
+
+    await vi.waitFor(() => {
+      expect(mockPopup.location.href).toMatch(urlRegex);
+    });
+
+    const state = new URL(mockPopup.location.href).searchParams.get('state');
+
+    fetchSpy.configureTokenEndpoint({ idToken: await generateIdToken() });
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          source: 'monocloud-auth-web-js',
+          url: `http://localhost:3000/callback?code=code&state=${state}`,
+        },
+        source: mockPopup,
+        origin: 'http://localhost:3000',
+      })
+    );
+
+    await expect(signInPromise).resolves.toBeUndefined();
+
+    mockStorage.expectSession();
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('http://localhost:3000/?tab=2#top');
     fetchSpy.assert();
   });
 
