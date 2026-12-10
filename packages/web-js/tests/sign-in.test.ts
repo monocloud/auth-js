@@ -288,7 +288,129 @@ describe('signIn() Tests', () => {
 
     await expect(instance.processCallback()).resolves.toBeUndefined();
 
-    mockStorage.expectCallbackStateRemoved().expectNoSession();
+    mockStorage.expectCallbackState().expectNoSession();
+  });
+
+  it.each([
+    { context: 'without a query', pathname: '/', search: '', hash: '' },
+    {
+      context: 'without a state',
+      pathname: '/',
+      search: '?code=code',
+      hash: '',
+    },
+    {
+      context: 'with an empty state',
+      pathname: '/',
+      search: '?code=code&state=',
+      hash: '',
+    },
+    {
+      context: 'with the state in the hash',
+      pathname: '/',
+      search: '',
+      hash: '#code=code&state=state',
+    },
+    {
+      context: 'on another path',
+      pathname: '/home',
+      search: '?code=code&state=state',
+      hash: '',
+    },
+  ])(
+    'Redirect Mode - should resolve without exchanging and keep the stored state when the URL is $context',
+    async ({ pathname, search, hash }) => {
+      fetchBuilder().createSpy();
+
+      mockWindow.setPathname(pathname).setSearch(search).setHash(hash).assert();
+
+      const state: CallbackState = {
+        codeVerifier: 'codeVerifier',
+        nonce: 'nonce',
+        state: 'state',
+        mode: 'redirect',
+        scopes: 'openid',
+        responseType: 'code',
+      };
+
+      mockStorage.setCallbackState(state);
+
+      const instance = testInstance({
+        storage: mockStorage,
+        callbackPath: undefined,
+      });
+
+      await expect(instance.processCallback()).resolves.toBeUndefined();
+
+      expect(window.fetch).not.toHaveBeenCalled();
+      expect(mockStorage.getCallbackState()).toEqual(state);
+      mockStorage.expectNoSession();
+    }
+  );
+
+  it('Redirect Mode - should resolve without exchanging when an implicit callback has its state in the query', async () => {
+    fetchBuilder().createSpy();
+
+    mockWindow
+      .setSearch('?state=state&access_token=at&expires_in=600')
+      .setPathname('/callback')
+      .assert();
+
+    const state: CallbackState = {
+      state: 'state',
+      mode: 'redirect',
+      scopes: 'openid',
+      responseType: 'token',
+    };
+
+    mockStorage.setCallbackState(state);
+
+    const instance = testInstance({ storage: mockStorage });
+
+    await expect(instance.processCallback()).resolves.toBeUndefined();
+
+    expect(window.fetch).not.toHaveBeenCalled();
+    expect(mockStorage.getCallbackState()).toEqual(state);
+    mockStorage.expectNoSession();
+  });
+
+  it('Redirect Mode - should keep a pending sign-in when its callback URL is visited without a callback', async () => {
+    const fetchSpy = fetchBuilder()
+      .configureMetadata()
+      .configureMetadata()
+      .createSpy();
+
+    mockWindow.assert();
+
+    const options = { storage: mockStorage, callbackPath: undefined };
+
+    await testInstance(options).signIn();
+
+    const pending = mockStorage.getCallbackState()!;
+
+    await expect(
+      testInstance(options).processCallback()
+    ).resolves.toBeUndefined();
+
+    expect(mockStorage.getCallbackState()).toEqual(pending);
+    mockStorage.expectNoSession();
+
+    const idToken = await generateIdToken({ nonce: pending.nonce });
+
+    fetchSpy
+      .configureJwks()
+      .configureTokenEndpoint({
+        idToken,
+        body: `grant_type=authorization_code&code=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000&code_verifier=${pending.codeVerifier}`,
+      })
+      .configureUserinfo();
+
+    mockWindow.setSearch(`?code=code&state=${pending.state}`);
+
+    await testInstance(options).processCallback();
+
+    mockStorage.expectCallbackStateRemoved().expectSession();
+    fetchSpy.assert();
   });
 
   it('Redirect Mode - should process a redirect callback (Authorization Code)', async () => {

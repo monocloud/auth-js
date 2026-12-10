@@ -278,6 +278,42 @@ describe('signOut() Tests', () => {
     });
   });
 
+  it.each([
+    { context: 'without a query', search: '' },
+    { context: 'without a state', search: '?tab=2' },
+  ])(
+    'Redirect Mode - should resolve without signing out and keep the stored state when the sign-out URL is $context',
+    async ({ search }) => {
+      fetchBuilder().createSpy();
+
+      mockWindow.setSearch(search).setPathname('/signout').assert();
+
+      const state: CallbackState = {
+        mode: 'redirect',
+        signOut: true,
+        state: 'state',
+      };
+
+      mockStorage.setCallbackState(state);
+
+      const session: MonoCloudSession = {
+        user: { sub: 'sub' },
+        accessTokens: [],
+        authorizedScopes: 'openid',
+      };
+
+      await setSession(mockStorage, session);
+
+      const instance = testInstance({ storage: mockStorage });
+
+      await expect(instance.processCallback()).resolves.toBeUndefined();
+
+      expect(mockStorage.getCallbackState()).toEqual(state);
+      mockStorage.expectSession(session);
+      expect(window.fetch).not.toHaveBeenCalled();
+    }
+  );
+
   it('Popup Mode - should process signout callback', async () => {
     mockWindow
       .mockPostMessage()
@@ -994,6 +1030,6 @@ describe('signOut() Tests', () => {
 
     await expect(instance.processCallback()).resolves.toBeUndefined();
 
-    mockStorage.expectCallbackStateRemoved().expectNoSession();
+    mockStorage.expectCallbackState().expectNoSession();
   });
 });

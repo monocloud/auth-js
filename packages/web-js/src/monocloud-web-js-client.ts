@@ -286,6 +286,35 @@ export class MonoCloudWebJSClient {
     return !this.isIframe && !this.isPopup;
   }
 
+  private get currentUri(): string {
+    const { origin, pathname } = new URL(window.location.href);
+    return removeTrailingSlash(`${origin}${pathname}`);
+  }
+
+  private get isCallbackPath(): boolean {
+    return [this.redirectUri, this.signOutRedirectUri].includes(
+      this.currentUri
+    );
+  }
+
+  private callbackUrlState(callbackState: CallbackState): string | undefined {
+    const callbackUri = callbackState.signOut
+      ? this.signOutRedirectUri
+      : this.redirectUri;
+
+    if (this.currentUri !== callbackUri) {
+      return undefined;
+    }
+
+    const { search, hash } = new URL(window.location.href);
+
+    return parseCallbackParams(
+      callbackState.signOut || callbackState.responseType === 'code'
+        ? search
+        : hash
+    ).state;
+  }
+
   private get hasUnprocessedRedirectCallback(): boolean {
     let callbackState: CallbackState | undefined;
 
@@ -299,23 +328,11 @@ export class MonoCloudWebJSClient {
       return false;
     }
 
-    const currentUrl = new URL(window.location.href);
-    const currentPath = removeTrailingSlash(
-      `${currentUrl.origin}${currentUrl.pathname}`
-    );
-    const callbackPath = callbackState.signOut
-      ? this.signOutRedirectUri
-      : this.redirectUri;
-    const callbackParams = parseCallbackParams(
-      callbackState.signOut || callbackState.responseType === 'code'
-        ? currentUrl.search
-        : currentUrl.hash
-    );
+    const state = this.callbackUrlState(callbackState);
 
     return (
-      currentPath === callbackPath &&
-      isPresent(callbackParams.state) &&
-      (!callbackState.state || callbackParams.state === callbackState.state)
+      isPresent(state) &&
+      (!callbackState.state || state === callbackState.state)
     );
   }
 
@@ -399,23 +416,15 @@ export class MonoCloudWebJSClient {
    * @returns A promise that resolves when callback processing is complete.
    */
   async processCallback(): Promise<void> {
-    const currentUrl = new URL(window.location.href);
-    const currentPath = removeTrailingSlash(
-      `${currentUrl.origin}${currentUrl.pathname}`
-    );
-
-    const isSignInPath = currentPath === this.redirectUri;
-    const isSignOutPath = currentPath === this.signOutRedirectUri;
-
     if (!this.mainWindow) {
-      if (isSignInPath || isSignOutPath) {
+      if (this.isCallbackPath) {
         this.postCallbackToParent();
       }
       return;
     }
 
     try {
-      await this.completeRedirectCallback(isSignInPath, isSignOutPath);
+      await this.completeRedirectCallback();
     } finally {
       this.markRedirectCallbackProcessed();
       await this.initialSessionsDelivered;
@@ -1077,10 +1086,7 @@ export class MonoCloudWebJSClient {
     }
   }
 
-  private async completeRedirectCallback(
-    isSignInPath: boolean,
-    isSignOutPath: boolean
-  ): Promise<void> {
+  private async completeRedirectCallback(): Promise<void> {
     if (this.callbackExchange) {
       await this.callbackExchange;
       return;
@@ -1090,27 +1096,20 @@ export class MonoCloudWebJSClient {
 
     try {
       callbackState = this.redirectCallbackState;
-    } finally {
+    } catch (error) {
       this.redirectCallbackState = undefined;
+      throw error;
     }
 
-    if (!callbackState) {
+    if (!callbackState || !isPresent(this.callbackUrlState(callbackState))) {
       return;
     }
 
-    if (isSignInPath && !callbackState.signOut) {
-      this.callbackExchange = this.internalProcessSignInCallback(
-        window.location.href,
-        callbackState
-      );
-    } else if (isSignOutPath && callbackState.signOut) {
-      this.callbackExchange = this.internalProcessSignOutCallback(
-        window.location.href,
-        callbackState
-      );
-    } else {
-      return;
-    }
+    this.redirectCallbackState = undefined;
+
+    this.callbackExchange = callbackState.signOut
+      ? this.internalProcessSignOutCallback(window.location.href, callbackState)
+      : this.internalProcessSignInCallback(window.location.href, callbackState);
 
     try {
       await this.callbackExchange;
