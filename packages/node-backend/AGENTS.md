@@ -16,7 +16,7 @@ Depends on `@monocloud/auth-core` (+ `joi`); `express`/`fastify` are **optional 
 
 ## Rules specific to this package
 
-- **This validates tokens; it does not run login flows** — it's distinct from the auth SDKs (`web-js`/`react`/`nextjs`/`node-core`), which obtain sessions. Keep that boundary clear.
+- **This validates tokens; it does not run login flows** — it's distinct from the auth SDKs (`web-js`/`react`/`vue`/`nextjs`/`node-core`), which obtain sessions. Keep that boundary clear.
 - **Express and Fastify are parallel, isolated integrations.** Each lives under its own `frameworks/<fw>/` dir with its own entry point and is `external` in the build so the unused framework is never pulled in. Add behavior to both when it's framework-agnostic, and keep framework-specific glue in its own folder.
 - Env vars here are the `MONOCLOUD_BACKEND_*` family (audience/JWKS/introspection/mTLS), resolved in [src/options/](src/options/) — separate from the `MONOCLOUD_AUTH_*` family owned by `node-core`.
 - Delegate JWKS/introspection/crypto to `@monocloud/auth-core` where possible rather than reimplementing it.
