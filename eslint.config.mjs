@@ -136,6 +136,12 @@ export default defineConfig([
       'lines-between-class-members': ['error', 'always'],
     },
   },
+  {
+    files: ['packages/vue/**/*.ts'],
+    rules: Object.fromEntries(
+      Object.keys(reacthook.rules).map(rule => [`react-hooks/${rule}`, 'off'])
+    ),
+  },
   globalIgnores([
     'node_modules',
     'dist',

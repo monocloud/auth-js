@@ -5,6 +5,7 @@ const packageScopes = [
   'node-core',
   'react',
   'test-utils',
+  'vue',
   'web-js',
 ];
 

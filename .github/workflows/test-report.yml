@@ -70,6 +70,9 @@ jobs:
           - artifact: auth-react-tests
             name: "React SDK Tests"
             path: "**/packages/react/coverage/junit*.xml"
+          - artifact: auth-vue-tests
+            name: "Vue SDK Tests"
+            path: "**/packages/vue/coverage/junit*.xml"
     steps:
       - name: Publish ${{ matrix.name }}
         uses: dorny/test-reporter@v3

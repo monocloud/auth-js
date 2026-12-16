@@ -1,0 +1,71 @@
+{
+  "name": "@monocloud/auth-vue",
+  "version": "0.1.0",
+  "description": "MonoCloud Vue Authentication SDK",
+  "keywords": [
+    "monocloud",
+    "authentication",
+    "auth",
+    "sdk",
+    "vue",
+    "spa",
+    "browser"
+  ],
+  "homepage": "https://www.monocloud.com",
+  "bugs": {
+    "url": "https://github.com/monocloud/auth-js/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/monocloud/auth-js.git",
+    "directory": "packages/vue"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "MonoCloud",
+    "email": "support@monocloud.com"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint:es": "eslint src tests",
+    "lint:ts": "tsc",
+    "lint": "pnpm run lint:es && pnpm run lint:ts",
+    "test": "eslint tests && rimraf coverage && vitest && pnpm report",
+    "report": "nyc report --reporter json-summary --reporter html --reporter text -t ./coverage --report-dir ./coverage/summary && npx @monocloud/auth-test-utils check-coverage"
+  },
+  "dependencies": {
+    "@monocloud/auth-web-js": "workspace:*"
+  },
+  "devDependencies": {
+    "@monocloud/auth-test-utils": "workspace:*",
+    "@vue/test-utils": "2.5.1",
+    "eslint": "10.7.0",
+    "vue": "3.5.43",
+    "vue-router": "5.3.1"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0",
+    "vue-router": "^4.2.0 || ^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vue-router": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
