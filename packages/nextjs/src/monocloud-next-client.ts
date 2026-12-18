@@ -172,7 +172,7 @@ import MonoCloudPageRouterResponse from './responses/monocloud-page-router-respo
  * });
  * ```
  *
- * > To enable the back-channel logout endpoint, supply an `onBackChannelLogout` callback here. The callback has no environment variable equivalent, and the route responds with `404` until it is configured.
+ * > To enable the back-channel logout endpoint, supply an `onBackChannelLogout` callback here. The callback has no environment variable equivalent, and the route responds with `404` until it is configured. Optionally supply `isLogoutTokenReplayed` to refuse a logout token (`jti`) that has already been processed.
  *
  * ### Modifying default routes
  *

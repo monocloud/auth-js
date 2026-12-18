@@ -907,7 +907,7 @@ export interface LogoutTokenClaims {
   /**
    * Expiration time of the token (Unix epoch seconds).
    */
-  exp?: number;
+  exp: number;
 
   /**
    * Not-before time (Unix epoch seconds).

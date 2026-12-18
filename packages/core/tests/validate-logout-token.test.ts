@@ -242,7 +242,7 @@ describe('MonoCloudOidcClient.validateLogoutToken()', () => {
     await assertTokenError(promise, 'Missing JWT "iat" (issued at) claim');
   });
 
-  it('should validate a logout token without an exp claim', async () => {
+  it('should not validate a logout token without an exp claim', async () => {
     const key = await jose.importJWK(idTokenPrivateKey);
 
     const logoutToken = await new jose.SignJWT({
@@ -258,10 +258,12 @@ describe('MonoCloudOidcClient.validateLogoutToken()', () => {
 
     const client = getClient();
 
-    const claims = await client.validateLogoutToken(logoutToken, 0, 0);
+    const promise = client.validateLogoutToken(logoutToken, 0, 0);
 
-    expect(claims.exp).toBeUndefined();
-    expect(claims.sid).toBe('sid');
+    await assertTokenError(
+      promise,
+      'Missing JWT "exp" (expiration time) claim'
+    );
   });
 
   it('should not validate a logout token with an invalid iat claim type', async () => {

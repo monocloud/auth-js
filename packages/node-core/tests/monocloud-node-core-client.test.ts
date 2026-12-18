@@ -3580,26 +3580,33 @@ describe('MonoCloud Base Instance', () => {
     });
 
     describe('backchannelLogout', () => {
-      const createBackchannelLogout = async (claims = {}): Promise<any> => {
+      const createBackchannelLogout = async (
+        claims = {},
+        withExp = true
+      ): Promise<any> => {
         const kp = await jose.generateKeyPair('ES256', { extractable: true });
         const jwk = await jose.exportJWK(kp.publicKey);
         const sub = await jose.calculateJwkThumbprint(jwk);
+        const jwt = new jose.SignJWT({
+          sub_jwk: jwk,
+          sub: sub,
+          sid: 'sid',
+          events: {
+            'http://schemas.openid.net/event/backchannel-logout': {},
+          },
+          ...claims,
+        })
+          .setIssuedAt()
+          .setProtectedHeader({ alg: 'ES256' })
+          .setIssuer('https://example.com')
+          .setAudience('__test_client_id__');
+
+        if (withExp) {
+          jwt.setExpirationTime('1m');
+        }
+
         return {
-          token: await new jose.SignJWT({
-            sub_jwk: jwk,
-            sub: sub,
-            sid: 'sid',
-            events: {
-              'http://schemas.openid.net/event/backchannel-logout': {},
-            },
-            ...claims,
-          })
-            .setIssuedAt()
-            .setProtectedHeader({ alg: 'ES256' })
-            .setIssuer('https://example.com')
-            .setAudience('__test_client_id__')
-            .setExpirationTime('1m')
-            .sign(kp.privateKey),
+          token: await jwt.sign(kp.privateKey),
           key: jwk,
           sub,
         };
@@ -3640,6 +3647,114 @@ describe('MonoCloud Base Instance', () => {
         await instance.backChannelLogout(req, res);
 
         expect(res.res.statusCode).toBe(204);
+      });
+
+      const runBackChannelLogout = async (
+        claims: Record<string, unknown>,
+        options: Record<string, unknown>,
+        withExp = true
+      ): Promise<TestRes> => {
+        const backchannelLogoutToken = await createBackchannelLogout(
+          claims,
+          withExp
+        );
+        nock('https://example.com')
+          .get('/jwks')
+          .reply(200, { keys: [backchannelLogoutToken.key] });
+
+        setupDiscovery({ jwks_uri: 'https://example.com/jwks' });
+
+        const instance = getConfiguredInstance({
+          idTokenSigningAlg: 'ES256',
+          ...options,
+        });
+
+        const req = new TestReq({
+          method: 'POST',
+          body: { logout_token: backchannelLogoutToken.token },
+        });
+        const res = new TestRes();
+
+        await instance.backChannelLogout(req, res);
+
+        return res;
+      };
+
+      it('should return bad request if the logout token has no exp claim', async () => {
+        const onBackChannelLogout = vi.fn();
+
+        const res = await runBackChannelLogout(
+          {},
+          { onBackChannelLogout },
+          false
+        );
+
+        expect(res.res.statusCode).toBe(400);
+        expect(onBackChannelLogout).not.toHaveBeenCalled();
+      });
+
+      it('should pass the jti and exp to isLogoutTokenReplayed and process a new logout token', async () => {
+        const onBackChannelLogout = vi.fn();
+        const isLogoutTokenReplayed = vi.fn().mockResolvedValue(false);
+
+        const res = await runBackChannelLogout(
+          { jti: 'jti-1' },
+          { onBackChannelLogout, isLogoutTokenReplayed }
+        );
+
+        expect(res.res.statusCode).toBe(204);
+        expect(isLogoutTokenReplayed).toHaveBeenCalledWith(
+          'jti-1',
+          expect.any(Number)
+        );
+        expect(onBackChannelLogout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should return bad request if isLogoutTokenReplayed reports a repeated logout token', async () => {
+        const onBackChannelLogout = vi.fn();
+
+        const res = await runBackChannelLogout(
+          { jti: 'jti-1' },
+          { onBackChannelLogout, isLogoutTokenReplayed: () => true }
+        );
+
+        expect(res.res.statusCode).toBe(400);
+        expect(res.res.body).toEqual({
+          error: 'invalid_request',
+          error_description: 'The logout token is missing or invalid.',
+        });
+        expect(onBackChannelLogout).not.toHaveBeenCalled();
+      });
+
+      it('should return bad request if isLogoutTokenReplayed is set and the logout token has no jti', async () => {
+        const onBackChannelLogout = vi.fn();
+        const isLogoutTokenReplayed = vi.fn();
+
+        const res = await runBackChannelLogout(
+          {},
+          { onBackChannelLogout, isLogoutTokenReplayed }
+        );
+
+        expect(res.res.statusCode).toBe(400);
+        expect(isLogoutTokenReplayed).not.toHaveBeenCalled();
+        expect(onBackChannelLogout).not.toHaveBeenCalled();
+      });
+
+      it('should return server error if isLogoutTokenReplayed throws', async () => {
+        const onBackChannelLogout = vi.fn();
+
+        const res = await runBackChannelLogout(
+          { jti: 'jti-1' },
+          {
+            onBackChannelLogout,
+            isLogoutTokenReplayed: () => {
+              throw new Error('store unavailable');
+            },
+          }
+        );
+
+        expect(res.res.statusCode).toBe(500);
+        expect(onBackChannelLogout).not.toHaveBeenCalled();
       });
 
       const createExpiredBackchannelLogout = async (): Promise<any> => {

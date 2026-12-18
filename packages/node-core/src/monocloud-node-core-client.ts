@@ -862,6 +862,20 @@ export class MonoCloudCoreClient {
         throw error;
       }
 
+      if (this.options.isLogoutTokenReplayed) {
+        if (!payload.jti) {
+          invalidLogoutToken = true;
+          throw new MonoCloudTokenError('Missing JWT "jti" (JWT ID) claim');
+        }
+
+        if (
+          await this.options.isLogoutTokenReplayed(payload.jti, payload.exp)
+        ) {
+          invalidLogoutToken = true;
+          throw new MonoCloudTokenError('Logout Token has already been used');
+        }
+      }
+
       const { sid, sub } = payload;
 
       await this.options.onBackChannelLogout(sub, sid);
