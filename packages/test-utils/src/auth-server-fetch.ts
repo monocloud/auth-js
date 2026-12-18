@@ -23,6 +23,7 @@ export const idTokenPublicKey = {
 export const generateIdToken = async (options?: {
   nonce?: string;
   claims?: Record<string, unknown>;
+  header?: Record<string, unknown>;
 }): Promise<string> => {
   const key = await jose.importJWK(idTokenPrivateKey);
 
@@ -31,7 +32,7 @@ export const generateIdToken = async (options?: {
     sub: 'sub',
     nonce: options?.nonce,
     ...(options?.claims ?? {}),
-  }).setProtectedHeader({ alg: 'RS256' });
+  }).setProtectedHeader({ alg: 'RS256', ...(options?.header ?? {}) });
 
   if (!options?.claims?.iss) {
     sign.setIssuer('https://example.com');
