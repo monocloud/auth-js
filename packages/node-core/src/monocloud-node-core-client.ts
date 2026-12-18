@@ -714,19 +714,21 @@ export class MonoCloudCoreClient {
         }
       }
 
-      const query = this.options.allowQueryParamOverrides
-        ? {
-            postLogoutUrl: request.getQuery('post_logout_url') as string,
-            federated: getBoolean(request.getQuery('federated') as string),
-            idTokenHint: request.getQuery('id_token_hint') as string,
-          }
-        : {};
+      const query = {
+        postLogoutUrl: request.getQuery('post_logout_url') as string,
+        federated: getBoolean(request.getQuery('federated') as string),
+        idTokenHint: this.options.allowQueryParamOverrides
+          ? (request.getQuery('id_token_hint') as string)
+          : undefined,
+      };
 
       // Build the return to url
       let returnUrl =
         this.options.postLogoutRedirectUri ??
         signOutOptions?.postLogoutRedirectUri ??
         this.options.appUrl;
+
+      let returnUrlFromQuery = false;
 
       // Set the return url if passed down
       if (query.postLogoutUrl) {
@@ -736,6 +738,7 @@ export class MonoCloudCoreClient {
 
         if (!error) {
           returnUrl = query.postLogoutUrl;
+          returnUrlFromQuery = true;
         }
       }
 
@@ -751,9 +754,14 @@ export class MonoCloudCoreClient {
         false
       );
 
+      const localReturnUrl =
+        returnUrlFromQuery && !isSameHost(this.options.appUrl, returnUrl)
+          ? this.options.appUrl
+          : returnUrl;
+
       // Redirect to return url if session doesn't exist
       if (!session) {
-        response.redirect(returnUrl);
+        response.redirect(localReturnUrl);
         return response.done();
       }
 
@@ -770,7 +778,7 @@ export class MonoCloudCoreClient {
         this.options.federatedSignOut;
 
       if (!isFederatedSignOut) {
-        response.redirect(returnUrl);
+        response.redirect(localReturnUrl);
         return response.done();
       }
 
