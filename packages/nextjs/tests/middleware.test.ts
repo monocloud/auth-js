@@ -253,6 +253,51 @@ describe('MonoCloud Middleware', () => {
     expect(await res.getBody()).toBe('forbidden');
   });
 
+  it.each([
+    [true, 403],
+    [false, 200],
+    [undefined, 200],
+  ])(
+    'applies matchAll=%s when the user belongs to only some of the groups',
+    async (matchAll, status) => {
+      const middleware = monoCloud.authMiddleware({
+        protectedRoutes: [{ routes: ['/protected'], groups: ['test', 'NOPE'] }],
+        matchAll,
+      });
+
+      const request = new NextRequest('http://localhost:3000/protected');
+
+      await setSessionCookie(
+        request,
+        undefined,
+        userWithGroupsSessionCookieValue
+      );
+
+      const response = await middleware(request, defaultEvent());
+
+      expect(new TestAppRes(response).status).toBe(status);
+    }
+  );
+
+  it('allows the user when matchAll=true and the user belongs to every group', async () => {
+    const middleware = monoCloud.authMiddleware({
+      protectedRoutes: [{ routes: ['/protected'], groups: ['test'] }],
+      matchAll: true,
+    });
+
+    const request = new NextRequest('http://localhost:3000/protected');
+
+    await setSessionCookie(
+      request,
+      undefined,
+      userWithGroupsSessionCookieValue
+    );
+
+    const response = await middleware(request, defaultEvent());
+
+    expect(new TestAppRes(response).status).toBe(200);
+  });
+
   it('succeeds if the request is a non-group protected route', async () => {
     const middleware = monoCloud.authMiddleware({
       protectedRoutes: [{ routes: ['/protected'], groups: ['test'] }],
