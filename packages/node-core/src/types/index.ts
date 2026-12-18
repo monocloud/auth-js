@@ -611,9 +611,7 @@ export interface MonoCloudOptionsBase {
   onBackChannelLogout?: OnBackChannelLogout;
 
   /**
-   * Invoked for each valid back-channel logout token to let the application refuse a token it has already processed.
-   *
-   * When configured, a logout token without a `jti` claim is rejected, and a token for which the callback returns `true` is rejected.
+   * Invoked when a back-channel logout token is received to check whether it has already been processed.
    */
   isLogoutTokenReplayed?: IsLogoutTokenReplayed;
 
@@ -803,36 +801,15 @@ export type OnBackChannelLogout = (
 ) => Promise<void> | void;
 
 /**
- * Callback invoked for each valid back-channel logout token to detect a token that has already been processed.
+ * Callback invoked when a back-channel logout token is received to check whether it has already been processed.
  *
- * @remarks
- * Record the `jti` in a shared store until `exp` has passed and return `true` if it was already recorded. The SDK stores nothing itself.
- *
- * @example
- * ```typescript
- * import { MonoCloudNextClient } from '@monocloud/auth-nextjs';
- *
- * const seen = new Map<string, number>();
- *
- * export const client = new MonoCloudNextClient({
- *   onBackChannelLogout: sub => {
- *     // end the sessions of the user
- *   },
- *   isLogoutTokenReplayed: (jti, exp) => {
- *     if (seen.has(jti)) {
- *       return true;
- *     }
- *     seen.set(jti, exp);
- *     return false;
- *   },
- * });
- * ```
+ * The SDK does not store logout tokens. Record each `jti` until its `exp` has passed to reject a token that is received again.
  *
  * @category Types (Handler)
  *
  * @param jti Unique identifier (`jti`) of the logout token.
  * @param exp Expiration time (`exp`) of the logout token, in Unix epoch seconds.
- * @returns Returns `true` if the logout token was already processed and must be rejected.
+ * @returns Returns `true` if the logout token was already processed, either synchronously or as a Promise.
  */
 export type IsLogoutTokenReplayed = (
   /**
