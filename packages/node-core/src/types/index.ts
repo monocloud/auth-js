@@ -591,7 +591,7 @@ export interface MonoCloudOptionsBase {
    *
    * When disabled, parameters such as `scope`, `resource`, `prompt`, and `login_hint` present in the request URL are ignored and cannot modify the authentication request.
    *
-   * @defaultValue false
+   * @defaultValue true
    */
   allowQueryParamOverrides?: boolean;
 
