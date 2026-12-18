@@ -1,5 +1,19 @@
 # @monocloud/auth-nextjs
 
+## 0.2.12
+
+### Patch Changes
+
+- a74d23e: - `authMiddleware()` now applies the `matchAll` option when checking group membership for `protectedRoutes` entries that list `groups`. With `matchAll: true`, the user must belong to every listed group.
+- 35afa9e: Back-channel logout tokens must now contain an `exp` claim. Added the optional `isLogoutTokenReplayed` option, which lets an application refuse a logout token (`jti`) it has already processed.
+- c7b3588: - The `post_logout_url` and `federated` sign-out query parameters are now read even when `allowQueryParamOverrides` is `false`, so `<SignOut>` options work with the option off. `id_token_hint` still requires the option.
+  - A `post_logout_url` from the query is followed directly (no session, or federated sign-out disabled) only when it is on the same origin as `appUrl`. Otherwise the user is redirected to `appUrl`.
+- Updated dependencies [35afa9e]
+- Updated dependencies [c7b3588]
+- Updated dependencies [bb41dd2]
+  - @monocloud/auth-core@0.2.11
+  - @monocloud/auth-node-core@0.2.12
+
 ## 0.2.11
 
 ### Patch Changes

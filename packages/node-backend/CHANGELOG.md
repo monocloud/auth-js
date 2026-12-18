@@ -1,5 +1,14 @@
 # @monocloud/backend-node
 
+## 0.3.12
+
+### Patch Changes
+
+- bb41dd2: JWT access token validation now requires an `exp` claim and a `typ` header of `at+jwt` (or `application/at+jwt`), as described in RFC 9068. Tokens without an expiry, or with another `typ`, are rejected with a `MonoCloudTokenError`. Opaque tokens validated through introspection are unchanged.
+- Updated dependencies [35afa9e]
+- Updated dependencies [bb41dd2]
+  - @monocloud/auth-core@0.2.11
+
 ## 0.3.11
 
 ### Patch Changes

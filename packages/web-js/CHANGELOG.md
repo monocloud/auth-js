@@ -1,5 +1,13 @@
 # @monocloud/auth-web-js
 
+## 0.2.13
+
+### Patch Changes
+
+- Updated dependencies [35afa9e]
+- Updated dependencies [bb41dd2]
+  - @monocloud/auth-core@0.2.11
+
 ## 0.2.12
 
 ### Patch Changes
