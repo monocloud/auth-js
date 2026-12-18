@@ -42,6 +42,11 @@ const getCertificateHash = async (certificate: string): Promise<string> => {
   return toBase64UrlBytes(new Uint8Array(digest));
 };
 
+const generateAccessToken = (options?: {
+  claims?: Record<string, unknown>;
+}): Promise<string> =>
+  generateIdToken({ ...options, header: { typ: 'at+jwt' } });
+
 const buildJwt = (
   header: Record<string, unknown>,
   payload: Record<string, unknown>,
@@ -144,7 +149,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
       );
     });
 
-    it.each(['at+jwt', 'JWT'])(
+    it.each(['at+jwt', 'AT+JWT', 'application/at+jwt', 'Application/AT+JWT'])(
       'should allow typ header value %s',
       async typ => {
         const cryptoSpy = vi
@@ -180,11 +185,45 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
         cryptoSpy.mockRestore();
       }
     );
+
+    it.each([undefined, 'JWT', 'id_token', 'application/jwt', 'at+jwt+x', 1])(
+      'should not validate a JWT with typ header value %s',
+      async typ => {
+        const cryptoSpy = vi
+          .spyOn(crypto.subtle, 'verify')
+          .mockReturnValue(Promise.resolve(true));
+
+        const jwt = buildJwt(
+          { alg: 'RS256', typ },
+          {
+            iss: 'https://example.com',
+            aud: 'https://api.example.com',
+            sub: 'sub',
+            exp: now() + 60,
+          }
+        );
+
+        const client = new MonoCloudOidcBackendClient(
+          'example.com',
+          'https://api.example.com',
+          defaultClientOptions
+        );
+
+        await assertTokenError(
+          client.validateJwtAccessToken(jwt, {
+            jwks: { keys: [idTokenPublicKey] },
+          }),
+          'Unexpected JWT "typ" header parameter, expected "at+jwt"'
+        );
+
+        cryptoSpy.mockRestore();
+      }
+    );
   });
 
   describe('signature validation', () => {
     it('should fail if the JWT signature is invalid', async () => {
-      let jwt = await generateIdToken({
+      let jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -218,7 +257,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
         .spyOn(crypto.subtle, 'verify')
         .mockReturnValue(Promise.resolve(true));
 
-      let jwt = await generateIdToken();
+      let jwt = await generateAccessToken();
       const [header, , signature] = jwt.split('.');
       jwt = `${header}.ew.${signature}`;
 
@@ -247,7 +286,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
         .spyOn(crypto.subtle, 'verify')
         .mockReturnValue(Promise.resolve(true));
 
-      let jwt = await generateIdToken();
+      let jwt = await generateAccessToken();
       const [header, , signature] = jwt.split('.');
       jwt = `${header}.W10.${signature}`;
 
@@ -287,7 +326,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
         ])
       );
 
-      let jwt = await generateIdToken();
+      let jwt = await generateAccessToken();
       const [header, , signature] = jwt.split('.');
       jwt = `${header}.${payload}.${signature}`;
 
@@ -314,7 +353,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
 
   describe('claim validation', () => {
     it('should throw if the issuer does not match', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://wrong-issuer.com',
@@ -341,7 +380,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
     });
 
     it('should throw if the audience does not match', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://wrong-audience.com',
           iss: 'https://example.com',
@@ -370,7 +409,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
     it('should accept an audience array that includes the expected audience', async () => {
       const exp = now() + 60;
 
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: ['https://api.example.com', 'https://other.example.com'],
           iss: 'https://example.com',
@@ -400,7 +439,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
     });
 
     it('should throw if the token is expired', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -427,8 +466,38 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
       fetchSpy.assert();
     });
 
+    it('should throw if the token has no exp claim', async () => {
+      const cryptoSpy = vi
+        .spyOn(crypto.subtle, 'verify')
+        .mockReturnValue(Promise.resolve(true));
+
+      const jwt = buildJwt(
+        { alg: 'RS256', typ: 'at+jwt' },
+        {
+          iss: 'https://example.com',
+          aud: 'https://api.example.com',
+          sub: 'sub',
+        }
+      );
+
+      const client = new MonoCloudOidcBackendClient(
+        'example.com',
+        'https://api.example.com',
+        defaultClientOptions
+      );
+
+      await assertTokenError(
+        client.validateJwtAccessToken(jwt, {
+          jwks: { keys: [idTokenPublicKey] },
+        }),
+        'Missing "exp" (expiration time) claim'
+      );
+
+      cryptoSpy.mockRestore();
+    });
+
     it('should apply clock skew and tolerance provided in constructor options', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -460,7 +529,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
     });
 
     it('should throw if required scopes are not present', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -492,7 +561,7 @@ describe('MonoCloudOidcBackendClient.validateJwtAccessToken()', () => {
     });
 
     it('should throw if required groups are not present', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -532,7 +601,7 @@ AQIDBAUGBwg=
       const certificateHash = await getCertificateHash(certificate);
       const exp = now() + 60;
 
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -570,7 +639,7 @@ AQIDBAUGBwg=
       const exp = now() + 60;
       const iat = now();
 
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -603,7 +672,7 @@ AQIDBAUGBwg=
     });
 
     it('should decode non-ASCII claims as UTF-8', async () => {
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',
@@ -639,7 +708,7 @@ AQIDBAUGBwg=
     it('should use pre-fetched JWKS when provided', async () => {
       const exp = now() + 60;
 
-      const jwt = await generateIdToken({
+      const jwt = await generateAccessToken({
         claims: {
           aud: 'https://api.example.com',
           iss: 'https://example.com',

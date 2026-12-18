@@ -45,6 +45,16 @@ const isCertificateBoundCnf = (cnf: unknown): boolean => {
   return 'x5t#S256' in cnf;
 };
 
+const isAccessTokenJwtType = (typ: unknown): boolean => {
+  if (typeof typ !== 'string') {
+    return false;
+  }
+
+  const mediaType = typ.toLowerCase();
+
+  return mediaType === 'at+jwt' || mediaType === 'application/at+jwt';
+};
+
 /**
  * @category Classes
  */
@@ -287,6 +297,12 @@ export class MonoCloudOidcBackendClient extends MonoCloudOidcClientBase {
       throw new MonoCloudTokenError('Unexpected JWT "crit" header parameter');
     }
 
+    if (!isAccessTokenJwtType(header.typ)) {
+      throw new MonoCloudTokenError(
+        'Unexpected JWT "typ" header parameter, expected "at+jwt"'
+      );
+    }
+
     const signature = decodeBase64UrlBytes(encodedSignature);
 
     const jwks = options?.jwks ?? (await this.getJwks());
@@ -320,6 +336,10 @@ export class MonoCloudOidcBackendClient extends MonoCloudOidcClientBase {
       Array.isArray(claims)
     ) {
       throw new MonoCloudTokenError('JWT Payload must be a top level object');
+    }
+
+    if (claims.exp === undefined) {
+      throw new MonoCloudTokenError('Missing "exp" (expiration time) claim');
     }
 
     this.validateAccessTokenClaims(claims, options?.scopes, options?.groups);
