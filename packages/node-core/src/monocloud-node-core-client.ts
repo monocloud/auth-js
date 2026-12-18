@@ -728,6 +728,8 @@ export class MonoCloudCoreClient {
         signOutOptions?.postLogoutRedirectUri ??
         this.options.appUrl;
 
+      let returnUrlFromQuery = false;
+
       // Set the return url if passed down
       if (query.postLogoutUrl) {
         const { error } = signOutOptionsSchema.validate({
@@ -736,6 +738,7 @@ export class MonoCloudCoreClient {
 
         if (!error) {
           returnUrl = query.postLogoutUrl;
+          returnUrlFromQuery = true;
         }
       }
 
@@ -751,9 +754,14 @@ export class MonoCloudCoreClient {
         false
       );
 
+      const localReturnUrl =
+        returnUrlFromQuery && !isSameHost(this.options.appUrl, returnUrl)
+          ? this.options.appUrl
+          : returnUrl;
+
       // Redirect to return url if session doesn't exist
       if (!session) {
-        response.redirect(returnUrl);
+        response.redirect(localReturnUrl);
         return response.done();
       }
 
@@ -770,7 +778,7 @@ export class MonoCloudCoreClient {
         this.options.federatedSignOut;
 
       if (!isFederatedSignOut) {
-        response.redirect(returnUrl);
+        response.redirect(localReturnUrl);
         return response.done();
       }
 

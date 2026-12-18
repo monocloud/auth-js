@@ -3402,6 +3402,69 @@ describe('MonoCloud Base Instance', () => {
         expect(res.res.redirectedUrl).toBe('https://example.org');
       });
 
+      [
+        ['https://evil.example.net/path', 'https://example.org'],
+        ['https://example.org.evil.example.net/path', 'https://example.org'],
+        ['http://example.org/path', 'https://example.org'],
+        ['javascript:alert(1)', 'https://example.org/javascript:alert(1)'],
+        [
+          '//evil.example.net/path',
+          'https://example.org//evil.example.net/path',
+        ],
+        ['/\\evil.example.net/path', 'https://example.org'],
+        ['https://example.org/from/query', 'https://example.org/from/query'],
+        ['/from/query', 'https://example.org/from/query'],
+      ].forEach(([post_logout_url, expected]) => {
+        [true, false].forEach(hasSession => {
+          it(`should only follow a same origin post_logout_url from query without federated sign out: ${post_logout_url} (session: ${hasSession})`, async () => {
+            setupDiscovery({
+              end_session_endpoint: 'https://example.com/connect/endsession',
+            });
+
+            const cookies = {} as any;
+
+            await setSessionCookieValue(cookies, {
+              ...(hasSession ? { session: {} } : {}),
+              lifetime: { c: now(), e: now() + 86400, u: now() },
+            });
+
+            const instance = getConfiguredInstance({ federatedSignOut: false });
+
+            const req = new TestReq({
+              cookies,
+              query: { post_logout_url },
+              method: 'GET',
+            });
+            const res = new TestRes(cookies);
+
+            await instance.signOut(req, res);
+
+            expect(res.res.redirectedUrl).toBe(expected);
+          });
+        });
+      });
+
+      it('should keep a developer configured cross origin post logout redirect uri without federated sign out', async () => {
+        const cookies = {} as any;
+
+        await setSessionCookieValue(cookies, {
+          session: {},
+          lifetime: { c: now(), e: now() + 86400, u: now() },
+        });
+
+        const instance = getConfiguredInstance({
+          federatedSignOut: false,
+          postLogoutRedirectUri: 'https://other.example.com/bye',
+        });
+
+        const req = new TestReq({ cookies, method: 'GET' });
+        const res = new TestRes(cookies);
+
+        await instance.signOut(req, res);
+
+        expect(res.res.redirectedUrl).toBe('https://other.example.com/bye');
+      });
+
       it('should redirect to app url if there is no session (with basepath)', async () => {
         setupDiscovery({
           end_session_endpoint: 'https://example.com/connect/endsession',
