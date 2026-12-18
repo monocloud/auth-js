@@ -591,6 +591,8 @@ export interface MonoCloudOptionsBase {
    *
    * When disabled, parameters such as `scope`, `resource`, `prompt`, and `login_hint` present in the request URL are ignored and cannot modify the authentication request.
    *
+   * The `post_logout_url` and `federated` sign-out query parameters are always read. A `post_logout_url` on another origin is only followed during federated sign-out, where MonoCloud validates it.
+   *
    * @defaultValue true
    */
   allowQueryParamOverrides?: boolean;
