@@ -913,7 +913,12 @@ export class MonoCloudNextClient {
 
     if (
       allowedGroups &&
-      !isUserInGroupCore(session.user, allowedGroups, groupsClaim)
+      !isUserInGroupCore(
+        session.user,
+        allowedGroups,
+        groupsClaim,
+        options?.matchAll
+      )
     ) {
       if (options?.onGroupAccessDenied) {
         const result = await options.onGroupAccessDenied(
