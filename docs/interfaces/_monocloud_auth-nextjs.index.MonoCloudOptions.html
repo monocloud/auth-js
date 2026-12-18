@@ -296,7 +296,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">MonoCloudOptions</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L748">node-core/src/types/index.ts:748</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L750">node-core/src/types/index.ts:750</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -349,6 +349,7 @@
 <div class="tsd-signature"><span class="tsd-kind-property">allowQueryParamOverrides</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Allows authorization parameters to be overridden using query parameters.</p>
 <p>When disabled, parameters such as <code>scope</code>, <code>resource</code>, <code>prompt</code>, and <code>login_hint</code> present in the request URL are ignored and cannot modify the authentication request.</p>
+<p>The <code>post_logout_url</code> and <code>federated</code> sign-out query parameters are always read. A <code>post_logout_url</code> on another origin is only followed during federated sign-out, where MonoCloud validates it.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-defaultValue">
@@ -358,7 +359,7 @@
 </div></div><aside class="tsd-sources">
 <p>Inherited from Partial.allowQueryParamOverrides</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L596">node-core/src/types/index.ts:596</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L598">node-core/src/types/index.ts:598</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="appurl"><code class="tsd-tag">Optional</code><span>app<wbr/>Url</span><a href="#appurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">appUrl</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
@@ -454,7 +455,7 @@
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L762">node-core/src/types/index.ts:762</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L764">node-core/src/types/index.ts:764</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="federatedsignout"><code class="tsd-tag">Optional</code><span>federated<wbr/>Sign<wbr/>Out</span><a href="#federatedsignout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">federatedSignOut</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -560,7 +561,7 @@ default when evaluating group-based authorization.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from Partial.isLogoutTokenReplayed</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L616">node-core/src/types/index.ts:616</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L618">node-core/src/types/index.ts:618</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="jwkscacheduration"><code class="tsd-tag">Optional</code><span>jwks<wbr/>Cache<wbr/>Duration</span><a href="#jwkscacheduration" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">jwksCacheDuration</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
@@ -612,7 +613,7 @@ default when evaluating group-based authorization.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from Partial.onBackChannelLogout</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L611">node-core/src/types/index.ts:611</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L613">node-core/src/types/index.ts:613</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onsessioncreating"><code class="tsd-tag">Optional</code><span>on<wbr/>Session<wbr/>Creating</span><a href="#onsessioncreating" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onSessionCreating</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_monocloud_auth-nextjs.index.OnSessionCreating.html" class="tsd-signature-type tsd-kind-type-alias">OnSessionCreating</a></div>
@@ -620,7 +621,7 @@ default when evaluating group-based authorization.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from Partial.onSessionCreating</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L626">node-core/src/types/index.ts:626</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L628">node-core/src/types/index.ts:628</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onsetapplicationstate"><code class="tsd-tag">Optional</code><span>on<wbr/>Set<wbr/>Application<wbr/>State</span><a href="#onsetapplicationstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">onSetApplicationState</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_monocloud_auth-nextjs.index.OnSetApplicationState.html" class="tsd-signature-type tsd-kind-type-alias">OnSetApplicationState</a></div>
@@ -628,7 +629,7 @@ default when evaluating group-based authorization.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from Partial.onSetApplicationState</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L621">node-core/src/types/index.ts:621</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L623">node-core/src/types/index.ts:623</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="postlogoutredirecturi"><code class="tsd-tag">Optional</code><span>post<wbr/>Logout<wbr/>Redirect<wbr/>Uri</span><a href="#postlogoutredirecturi" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">postLogoutRedirectUri</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
@@ -680,21 +681,21 @@ before the request is aborted.</p>
 <div class="tsd-comment tsd-typography"><p>Overrides for built-in authentication route paths.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L767">node-core/src/types/index.ts:767</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L769">node-core/src/types/index.ts:769</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="session"><code class="tsd-tag">Optional</code><span>session</span><a href="#session" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">session</span><span class="tsd-signature-symbol">?:</span> <a href="_monocloud_auth-nextjs.index.MonoCloudSessionOptions.html" class="tsd-signature-type tsd-kind-interface">MonoCloudSessionOptions</a></div>
 <div class="tsd-comment tsd-typography"><p>Session configuration overrides.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L772">node-core/src/types/index.ts:772</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L774">node-core/src/types/index.ts:774</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="state"><code class="tsd-tag">Optional</code><span>state</span><a href="#state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">?:</span> <a href="_monocloud_auth-nextjs.index.MonoCloudStatePartialOptions.html" class="tsd-signature-type tsd-kind-interface">MonoCloudStatePartialOptions</a></div>
 <div class="tsd-comment tsd-typography"><p>Configuration for authentication state handling.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L777">node-core/src/types/index.ts:777</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L779">node-core/src/types/index.ts:779</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="strictprofilesync"><code class="tsd-tag">Optional</code><span>strict<wbr/>Profile<wbr/>Sync</span><a href="#strictprofilesync" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">strictProfileSync</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -710,7 +711,7 @@ derived from the latest ID token and, if applicable, the UserInfo response.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from Partial.strictProfileSync</p>
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L606">node-core/src/types/index.ts:606</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/node-core/src/types/index.ts#L608">node-core/src/types/index.ts:608</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="tenantdomain"><code class="tsd-tag">Optional</code><span>tenant<wbr/>Domain</span><a href="#tenantdomain" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tenantDomain</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
