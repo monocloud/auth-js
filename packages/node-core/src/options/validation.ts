@@ -238,6 +238,7 @@ export const optionsSchema: Joi.ObjectSchema<MonoCloudOptionsBase> = Joi.object(
     jwksCacheDuration: numOptional,
     metadataCacheDuration: numOptional,
     onBackChannelLogout: funcOptional,
+    isLogoutTokenReplayed: funcOptional,
     onSetApplicationState: funcOptional,
     onSessionCreating: funcOptional,
   }

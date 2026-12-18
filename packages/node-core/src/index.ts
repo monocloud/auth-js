@@ -11,6 +11,7 @@ export type {
   OnError,
   MonoCloudOptionsBase,
   OnBackChannelLogout,
+  IsLogoutTokenReplayed,
   OnSessionCreating,
   OnSetApplicationState,
   ApplicationState,

@@ -295,6 +295,7 @@ export const getOptions = (
       options?.metadataCacheDuration ??
       getNumber(MONOCLOUD_AUTH_METADATA_CACHE_DURATION),
     onBackChannelLogout: options?.onBackChannelLogout,
+    isLogoutTokenReplayed: options?.isLogoutTokenReplayed,
     onSetApplicationState: options?.onSetApplicationState,
     onSessionCreating: options?.onSessionCreating,
   };

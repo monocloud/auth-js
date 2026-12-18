@@ -1329,18 +1329,22 @@ export class MonoCloudOidcClient extends MonoCloudOidcClientBase {
 
     const current = now() + clockSkew;
 
-    if (claims.exp !== undefined) {
-      if (typeof claims.exp !== 'number') {
-        throw new MonoCloudTokenError(
-          'Unexpected JWT "exp" (expiration time) claim type'
-        );
-      }
+    if (claims.exp === undefined) {
+      throw new MonoCloudTokenError(
+        'Missing JWT "exp" (expiration time) claim'
+      );
+    }
 
-      if (claims.exp <= current - clockTolerance) {
-        throw new MonoCloudTokenError(
-          'Unexpected JWT "exp" (expiration time) claim value, timestamp is <= now()'
-        );
-      }
+    if (typeof claims.exp !== 'number') {
+      throw new MonoCloudTokenError(
+        'Unexpected JWT "exp" (expiration time) claim type'
+      );
+    }
+
+    if (claims.exp <= current - clockTolerance) {
+      throw new MonoCloudTokenError(
+        'Unexpected JWT "exp" (expiration time) claim value, timestamp is <= now()'
+      );
     }
 
     if (claims.nbf !== undefined) {
