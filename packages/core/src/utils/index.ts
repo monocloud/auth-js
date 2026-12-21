@@ -47,6 +47,8 @@ const deriveEncryptionKey = async (
 
 /**
  * Parses callback parameters from a URL, a URLSearchParams object, or a query string.
+ *
+ * @category Functions
  */
 export const parseCallbackParams = (
   queryOrUrl: string | URL | URLSearchParams
@@ -91,7 +93,9 @@ export const parseCallbackParams = (
  *
  * @param data - The plaintext data to encrypt.
  * @param secret - The secret used to derive the encryption key.
- * @returns Base64-encoded ciphertext.
+ * @returns Base64url-encoded ciphertext.
+ *
+ * @category Functions
  */
 export const encrypt = async (
   data: string,
@@ -128,6 +132,8 @@ export const encrypt = async (
  * @param secret - The secret used to derive the decryption key.
  *
  * @returns Decrypted plaintext string or undefined if decryption fails.
+ *
+ * @category Functions
  */
 export const decrypt = async (
   encrypted: string,
@@ -169,6 +175,8 @@ export const decrypt = async (
  * @param secret - The secret used for encryption.
  * @param ttl - Optional time-to-live in seconds, after which the session expires.
  * @returns Encrypted session string.
+ *
+ * @category Functions
  */
 export const encryptSession = (
   session: MonoCloudSession,
@@ -192,6 +200,8 @@ export const encryptSession = (
  * @returns Session object on success.
  *
  * @throws If decryption fails or the session has expired.
+ *
+ * @category Functions
  */
 export const decryptSession = async (
   encryptedSession: string,
@@ -231,6 +241,8 @@ export const decryptSession = async (
  * @param ttl - Optional time-to-live in seconds, after which the auth state expires.
  *
  * @returns Encrypted auth state string.
+ *
+ * @category Functions
  */
 export const encryptAuthState = <T extends AuthState>(
   authState: T,
@@ -256,6 +268,7 @@ export const encryptAuthState = <T extends AuthState>(
  *
  * @throws If decryption fails or the auth state has expired.
  *
+ * @category Functions
  */
 export const decryptAuthState = async <T extends AuthState>(
   encryptedAuthState: string,
@@ -296,6 +309,8 @@ export const decryptAuthState = async <T extends AuthState>(
  * @param matchAll - If `true`, requires the user to be in all specified groups; if `false`, checks if the user is in at least one of the groups.
  *
  * @returns `true` if the user is in the specified groups, `false` otherwise.
+ *
+ * @category Functions
  */
 export const isUserInGroup = (
   user: MonoCloudUser | IdTokenClaims,
@@ -343,11 +358,15 @@ export const isUserInGroup = (
 
 /**
  * Generates a random state string.
+ *
+ * @category Functions
  */
 export const generateState = (): string => randomBytes(32);
 
 /**
  * Generates a PKCE (Proof Key for Code Exchange) code verifier and code challenge.
+ *
+ * @category Functions
  */
 export const generatePKCE = async (): Promise<{
   codeVerifier: string;
@@ -362,6 +381,8 @@ export const generatePKCE = async (): Promise<{
 
 /**
  * Generates a random nonce string.
+ *
+ * @category Functions
  */
 export const generateNonce = (): string => randomBytes(32);
 

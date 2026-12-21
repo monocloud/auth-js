@@ -96,7 +96,10 @@ export interface MonoCloudAuthProviderProps extends MonoCloudWebJSClientOptions 
   /**
    * When `true` (the default), the provider processes the OIDC callback
    * automatically when it mounts. Set it to `false` when you handle the callback
-   * yourself with `<ProcessCallback />` on a dedicated route.
+   * yourself with `<ProcessCallback />` on a dedicated route. `isLoading` then
+   * stays `true` on a callback URL until the callback is processed, so don't put
+   * `<ProcessCallback />` behind anything that waits on `isLoading`, such as
+   * `<Protected>`.
    *
    * @defaultValue true
    */

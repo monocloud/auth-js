@@ -34,7 +34,7 @@ This package provides a **framework-agnostic OpenID Connect (OIDC) client** for 
 
 ## Supported Platforms
 
-- **Node.js >= 16.0.0** (Requires `fetch` and Web Crypto API)
+- **Node.js >= 20.0.0** (Requires `fetch` and Web Crypto API)
 - **Modern Browsers**
 
 ## Requirements

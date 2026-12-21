@@ -63,7 +63,7 @@ npm install @monocloud/backend-node
 
 ### Configuration
 
-The SDK reads configuration from environment variables prefixed with `MONOCLOUD_BACKEND_`. You can also pass options directly to the client or middleware.
+The SDK reads configuration from environment variables prefixed with `MONOCLOUD_BACKEND_`. You can also pass options to a `MonoCloudBackendNodeClient` and give that client to the middleware.
 
 ```bash
 MONOCLOUD_BACKEND_TENANT_DOMAIN=https://<your-tenant-domain>

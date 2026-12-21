@@ -444,9 +444,11 @@ export interface SignInOptions {
   scopes?: string;
 
   /**
-   * Space-separated resources the access token should be scoped to for this specific sign-in.
+   * Space-separated resources requested for this specific sign-in.
    *
    * Merged with `defaultAuthParams.resource` and any indicator resources configured on the client.
+   * The token issued at sign-in is for `defaultAuthParams.resource`; get a token for another
+   * requested resource with `getTokens({ resource })`, which requires the `offline_access` scope.
    */
   resource?: string;
 
@@ -555,9 +557,11 @@ export interface SignInSilentOptions {
   scopes?: string;
 
   /**
-   * Space-separated resources the access token should be scoped to for this specific silent sign-in.
+   * Space-separated resources requested for this specific silent sign-in.
    *
    * Merged with `defaultAuthParams.resource` and any indicator resources configured on the client.
+   * The token issued at sign-in is for `defaultAuthParams.resource`; get a token for another
+   * requested resource with `getTokens({ resource })`, which requires the `offline_access` scope.
    */
   resource?: string;
 

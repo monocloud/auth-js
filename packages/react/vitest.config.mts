@@ -10,7 +10,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: 'json',
       include: ['src'],
-      exclude: ['src/types.ts', 'src/index.ts', 'src/components/index.tsx'],
+      exclude: ['src/types.ts', 'src/index.ts'],
       enabled: true,
       reportOnFailure: true,
     },

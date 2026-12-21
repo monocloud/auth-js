@@ -119,10 +119,6 @@ export const SignUp = ({
     query.set('max_age', maxAge.toString());
   }
 
-  if (returnUrl) {
-    query.set('return_url', returnUrl);
-  }
-
   return (
     <a href={`${signInUrl}?${query.toString()}`} {...props}>
       {children}

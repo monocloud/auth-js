@@ -1,6 +1,7 @@
 import {
   AccessTokenClaims,
   CertificateBindingValidation,
+  ClientAuthMethod,
   IntrospectOptions,
   MonoCloudOidcBackendClientOptions,
 } from '@monocloud/auth-core';
@@ -25,7 +26,7 @@ export type ClientCertificateResolver<T> = (
 /**
  * Callback that resolves an access token from the incoming request.
  *
- * When provided, this takes precedence over the default `Authorization: Bearer` header extraction.
+ * When it returns `undefined`, the token is read from the `Authorization: Bearer` header.
  *
  * @typeParam T - Type of the request
  *
@@ -52,7 +53,7 @@ export interface ProtectApiRequestOptions<T> {
   certificateResolver?: ClientCertificateResolver<T>;
   /**
    * Custom callback to extract the access token from the request.
-   * When provided, overrides the default `Authorization: Bearer` header extraction.
+   * When it returns `undefined`, the token is read from the `Authorization: Bearer` header.
    */
   tokenResolver?: TokenResolver<T>;
 }
@@ -135,6 +136,12 @@ export interface MonoCloudBackendNodeClientOptions extends MonoCloudOidcBackendC
    */
   cache?: IIntrospectionCache;
   /**
+   * Client authentication method used when the client authenticates to the authorization server.
+   *
+   * @defaultValue 'client_secret_post'
+   */
+  clientAuthMethod?: ClientAuthMethod;
+  /**
    * When `true`, JWT access tokens are introspected instead of locally validated.
    *
    * This skips JWT signature/header/payload checks and always uses the introspection endpoint.
@@ -192,7 +199,7 @@ export interface IIntrospectionCache {
    */
   get(key: string): Promise<AccessTokenClaims | null | undefined>;
   /**
-   * Removes an entry from the cache.
+   * Removes an entry from the cache. The SDK doesn't call this; it lets your application evict entries.
    *
    * @param key - The cache key to delete.
    */

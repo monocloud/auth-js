@@ -11,7 +11,7 @@ Read [the root AGENTS.md](../../AGENTS.md) first. This is an internal base packa
 - [src/options/](src/options/) — `defaults.ts`, `get-options.ts`, `validation.ts` (Joi)
 - [src/types/](src/types/) — `MonoCloudOptionsBase` / `MonoCloudOptions`
 
-Depends on `@monocloud/auth-core` (+ `cookie`, `jose`, `joi`, `uuid`, `debug`). Exports: `.`, `./utils`, `./internal`.
+Depends on `@monocloud/auth-core` (+ `cookie`, `joi`, `debug`). Exports: `.`, `./utils`, `./internal`.
 
 ## This package owns env-backed config (`MONOCLOUD_AUTH_*`)
 

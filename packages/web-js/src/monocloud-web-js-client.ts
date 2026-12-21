@@ -1349,7 +1349,6 @@ export class MonoCloudWebJSClient {
       return;
     }
 
-    // Authorization Code or Hybrid flow.
     const session = await this.oidcClient.authenticate(
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       code!,

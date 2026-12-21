@@ -17,7 +17,7 @@
 <p>Extends the core OIDC backend client with introspection caching and
 automatic detection of JWT vs. opaque token formats.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="10843">
+<section class="tsd-panel tsd-hierarchy" data-refl="10857">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="_monocloud_backend-node.index.MonoCloudOidcBackendClient.html" class="tsd-signature-type tsd-kind-class">MonoCloudOidcBackendClient</a>
@@ -348,8 +348,8 @@ OAuth 2.0 error response.</p>
 unexpected status code during the request or a serialization error while processing the response.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="_monocloud_backend-node.index.MonoCloudValidationError.html" class="tsd-kind-class">MonoCloudValidationError</a> - When the access token is empty or the introspection
-endpoint is not available in the issuer metadata or claims validation fails.</p>
+<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="_monocloud_backend-node.index.MonoCloudValidationError.html" class="tsd-kind-class">MonoCloudValidationError</a> - When <code>clientId</code> is not configured, the access token is
+empty, or the introspection endpoint is not available in the issuer metadata.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from <a href="_monocloud_backend-node.index.MonoCloudOidcBackendClient.html">MonoCloudOidcBackendClient</a>.<a href="_monocloud_backend-node.index.MonoCloudOidcBackendClient.html#introspectaccesstoken">introspectAccessToken</a></p>
 <ul>
@@ -541,7 +541,7 @@ the certificate's SHA-256 hash.</p>
 unexpected status code during the request or a serialization error while processing the response.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="_monocloud_backend-node.index.MonoCloudValidationError.html" class="tsd-kind-class">MonoCloudValidationError</a> - When the access token is empty or claims validation fails.</p>
+<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="_monocloud_backend-node.index.MonoCloudValidationError.html" class="tsd-kind-class">MonoCloudValidationError</a> - When the access token is empty.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from <a href="_monocloud_backend-node.index.MonoCloudOidcBackendClient.html">MonoCloudOidcBackendClient</a>.<a href="_monocloud_backend-node.index.MonoCloudOidcBackendClient.html#validatejwtaccesstoken">validateJwtAccessToken</a></p>
 <ul>
