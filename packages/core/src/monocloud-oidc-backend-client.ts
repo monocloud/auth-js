@@ -136,8 +136,8 @@ export class MonoCloudOidcBackendClient extends MonoCloudOidcClientBase {
    * @throws {@link MonoCloudHttpError} - Thrown if there is a network error during the request or
    * unexpected status code during the request or a serialization error while processing the response.
    *
-   * @throws {@link MonoCloudValidationError} - When the access token is empty or the introspection
-   * endpoint is not available in the issuer metadata or claims validation fails.
+   * @throws {@link MonoCloudValidationError} - When `clientId` is not configured, the access token is
+   * empty, or the introspection endpoint is not available in the issuer metadata.
    *
    */
   async introspectAccessToken(
@@ -252,7 +252,7 @@ export class MonoCloudOidcBackendClient extends MonoCloudOidcClientBase {
    * @throws {@link MonoCloudHttpError} - Thrown if there is a network error during the request or
    * unexpected status code during the request or a serialization error while processing the response.
    *
-   * @throws {@link MonoCloudValidationError} - When the access token is empty or claims validation fails.
+   * @throws {@link MonoCloudValidationError} - When the access token is empty.
    *
    */
   async validateJwtAccessToken(

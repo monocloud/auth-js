@@ -1826,7 +1826,7 @@ export interface TokenValidationOptionsBase {
 
   /**
    * Controls whether the access token's certificate binding is validated against the
-   * client certificate.
+   * client certificate. When omitted, certificate binding is not validated.
    */
   validateCertificateBinding?: CertificateBindingValidation;
 }

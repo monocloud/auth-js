@@ -304,12 +304,16 @@ export type AppRouterPageHandler = (props: {
   /**
    * Dynamic route parameters extracted from the URL.
    */
-  params?: Record<string, string | string[]>;
+  params?:
+    | Record<string, string | string[]>
+    | Promise<Record<string, string | string[]>>;
 
   /**
    * URL search parameters (`?key=value`) parsed by Next.js.
    */
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?:
+    | Record<string, string | string[] | undefined>
+    | Promise<Record<string, string | string[] | undefined>>;
 }) => Promise<JSX.Element> | JSX.Element;
 
 /**
@@ -345,8 +349,12 @@ export interface ProtectAppPageOptions extends GroupOptions {
    * If not provided, the default behavior redirects the user to the sign-in flow.
    */
   onAccessDenied?: (props: {
-    params?: Record<string, string | string[]>;
-    searchParams?: Record<string, string | string[] | undefined>;
+    params?:
+      | Record<string, string | string[]>
+      | Promise<Record<string, string | string[]>>;
+    searchParams?:
+      | Record<string, string | string[] | undefined>
+      | Promise<Record<string, string | string[] | undefined>>;
   }) => Promise<JSX.Element> | JSX.Element;
 
   /**
@@ -356,8 +364,12 @@ export interface ProtectAppPageOptions extends GroupOptions {
    */
   onGroupAccessDenied?: (props: {
     user: MonoCloudUser;
-    params?: Record<string, string | string[]>;
-    searchParams?: Record<string, string | string[] | undefined>;
+    params?:
+      | Record<string, string | string[]>
+      | Promise<Record<string, string | string[]>>;
+    searchParams?:
+      | Record<string, string | string[] | undefined>
+      | Promise<Record<string, string | string[] | undefined>>;
   }) => Promise<JSX.Element> | JSX.Element;
 
   /**
@@ -475,7 +487,9 @@ export type ProtectPagePageReturnType<
 > = (
   context: GetServerSidePropsContext<Q>
 ) => Promise<
-  GetServerSidePropsResult<P & { user: MonoCloudUser; accessDenied?: boolean }>
+  GetServerSidePropsResult<
+    P & { user: MonoCloudUser; groupAccessDenied?: boolean }
+  >
 >;
 
 /**
@@ -494,12 +508,16 @@ export interface ProtectedAppServerComponentProps {
   /**
    * Dynamic route parameters provided by the App Router.
    */
-  params?: Record<string, string | string[]>;
+  params?:
+    | Record<string, string | string[]>
+    | Promise<Record<string, string | string[]>>;
 
   /**
    * URL search parameters provided by the App Router.
    */
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?:
+    | Record<string, string | string[] | undefined>
+    | Promise<Record<string, string | string[] | undefined>>;
 }
 
 /**

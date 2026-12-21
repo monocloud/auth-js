@@ -383,9 +383,8 @@ export class MonoCloudOidcClient extends MonoCloudOidcClientBase {
    *
    * @returns The authenticated user's claims.
    *
-   * @throws {@link MonoCloudOPError} - When the OpenID Provider returns a standardized
-   * OAuth 2.0 error (e.g., 'invalid_token') in the 'WWW-Authenticate' header
-   * following a 401 Unauthorized response.
+   * @throws {@link MonoCloudTokenError} - When the userinfo endpoint rejects the access token
+   * with a 401 or 403 response (e.g., 'invalid_token' in the 'WWW-Authenticate' header).
    *
    * @throws {@link MonoCloudHttpError} - Thrown if there is a network error during the request or
    * unexpected status code during the request or a serialization error while processing the response.
@@ -789,10 +788,7 @@ export class MonoCloudOidcClient extends MonoCloudOidcClientBase {
    *
    * @throws {@link MonoCloudValidationError} - When the token scope does not contain `openid` scope
    *
-   * @throws {@link MonoCloudOPError} - When the OpenID Provider returns a standardized
-   * OAuth 2.0 error response.
-   *
-   * @throws {@link MonoCloudTokenError} - If ID Token validation fails
+   * @throws {@link MonoCloudTokenError} - When the userinfo endpoint rejects the access token.
    *
    * @throws {@link MonoCloudHttpError} - Thrown if there is a network error during the request or
    * unexpected status code during the request or a serialization error while processing the response.
@@ -957,7 +953,7 @@ export class MonoCloudOidcClient extends MonoCloudOidcClientBase {
    * @param token - The token string to be revoked.
    * @param tokenType - Hint about the token type ('access_token' or 'refresh_token').
    *
-   * @returns If token revocation succeeded.
+   * @returns A promise that resolves when the token has been revoked.
    *
    * @throws {@link MonoCloudValidationError} - If token is invalid or unsupported token type
    *

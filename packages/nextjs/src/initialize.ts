@@ -540,6 +540,8 @@ export function getSession(
  *
  * Calling `getTokens()` returns the current token set and **refreshes the default token automatically when needed** (for example, if it has expired). To force a refresh even when it isn’t expired, use `forceRefresh: true`.
  *
+ * > Server Components can't set cookies, so a token refreshed there isn't saved to a cookie-based session. Call `getTokens()` in middleware or a Route Handler to persist the refresh.
+ *
  * ```tsx:src/app/page.tsx title="Refresh default token"
  * import { getTokens } from "@monocloud/auth-nextjs";
  * import { NextResponse } from "next/server";

@@ -72,7 +72,11 @@ const initialState: AuthState = {
  *       tenantDomain="https://your-tenant-domain"
  *       clientId="your-client-id"
  *       autoProcessCallback={false}
- *       postCallback={state => navigate(state.returnUrl ?? "/")}
+ *       postCallback={state => {
+ *         if (state.mode === "redirect" && state.state) {
+ *           navigate(state.returnUrl ?? "/", { replace: true });
+ *         }
+ *       }}
  *     >
  *       <App />
  *     </MonoCloudAuthProvider>

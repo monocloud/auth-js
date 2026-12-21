@@ -54,7 +54,7 @@ Per-package `test` = `eslint tests && rimraf coverage && vitest && pnpm report`,
 
 ## Build tooling
 
-Every package builds with **tsdown** emitting **dual output** — `cjs` (`dts: false`) + `es` (`dts: true`), `unbundle: true`, against `tsconfig.build.json`. Browser packages mirror web‑js's tsconfig (`moduleResolution: bundler`, `target ES2020`); React/JSX packages add `jsx`. Peer deps (`express`, `fastify`, `next`, `react`, `vue`, `vue-router`) are marked `external`.
+Every package builds with **tsdown** emitting **dual output** — `cjs` (`dts: false`) + `es` (`dts: true`), against `tsconfig.build.json`; `react`, `vue` and `nextjs` also set `unbundle: true`. Browser packages mirror web‑js's tsconfig (`moduleResolution: bundler`, `target ES2020`); React/JSX packages add `jsx`. Peer deps (`express`, `fastify`, `next`, `react`, `vue`, `vue-router`) are marked `external`.
 
 ## Dependency version ceilings
 

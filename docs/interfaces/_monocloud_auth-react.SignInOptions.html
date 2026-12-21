@@ -57,14 +57,14 @@
 <p>The value is provided to the <a href="../types/_monocloud_auth-react.OnSessionCreating.html" class="tsd-kind-type-alias">OnSessionCreating</a> hook when the session is constructed.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L468">web-js/src/types.ts:468</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L470">web-js/src/types.ts:470</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="audience"><code class="tsd-tag">Optional</code><span>audience</span><a href="#audience" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">audience</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Identifies the target API (audience) that the issued access token is intended for.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L456">web-js/src/types.ts:456</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L458">web-js/src/types.ts:458</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="authenticatorhint"><code class="tsd-tag">Optional</code><span>authenticator<wbr/>Hint</span><a href="#authenticatorhint" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">authenticatorHint</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_monocloud_auth-react.Authenticators.html" class="tsd-signature-type tsd-kind-type-alias">Authenticators</a></div>
@@ -85,7 +85,7 @@
 <div class="tsd-comment tsd-typography"><p>A previously issued ID token sent as the <code>id_token_hint</code>. Commonly used alongside <code>prompt: 'none'</code> for silent re-authentication.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L461">web-js/src/types.ts:461</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L463">web-js/src/types.ts:463</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loginhint"><code class="tsd-tag">Optional</code><span>login<wbr/>Hint</span><a href="#loginhint" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">loginHint</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
@@ -130,11 +130,13 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="resource"><code class="tsd-tag">Optional</code><span>resource</span><a href="#resource" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">resource</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>Space-separated resources the access token should be scoped to for this specific sign-in.</p>
-<p>Merged with <code>defaultAuthParams.resource</code> and any indicator resources configured on the client.</p>
+<div class="tsd-comment tsd-typography"><p>Space-separated resources requested for this specific sign-in.</p>
+<p>Merged with <code>defaultAuthParams.resource</code> and any indicator resources configured on the client.
+The token issued at sign-in is for <code>defaultAuthParams.resource</code>; get a token for another
+requested resource with <code>getTokens({ resource })</code>, which requires the <code>offline_access</code> scope.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L451">web-js/src/types.ts:451</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/monocloud/auth-js/blob/main/packages/web-js/src/types.ts#L453">web-js/src/types.ts:453</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="returnurl"><code class="tsd-tag">Optional</code><span>return<wbr/>Url</span><a href="#returnurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">returnUrl</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>

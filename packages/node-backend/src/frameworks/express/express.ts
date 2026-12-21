@@ -26,8 +26,8 @@ export function protectApi(
 /**
  * Creates an Express middleware factory for protecting API routes.
  *
- * A new {@link MonoCloudBackendNodeClient} is created from the provided options,
- * or from environment variables.
+ * A new {@link MonoCloudBackendNodeClient} is created from `MONOCLOUD_BACKEND_*`
+ * environment variables. To configure the client in code, pass a client instance instead.
  *
  * @param options - Options for extracting tokens and certificates from the request.
  *

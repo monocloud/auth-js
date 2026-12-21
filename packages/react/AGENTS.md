@@ -19,7 +19,7 @@ Depends on `@monocloud/auth-web-js`; `react`/`react-dom` are peers. **Single `.`
 - **Delegate everything to `@monocloud/auth-web-js`.** This package adds React ergonomics (provider/hooks/components) only — no reimplemented auth logic.
 - **Throw `MonoCloudJsError`** from web‑js; do not add a React-specific error class.
 - **Import web‑js utils internally** (e.g. `isUserInGroup` from `@monocloud/auth-web-js/utils`) but **do not re-export** them — keep the single `.` entry.
-- Forward web‑js's `postCallback` straight to the client at construction (set once, never reassigned); a thin default avoids a full-page reload. No bespoke `onRedirect`-style props.
+- Forward web‑js's `postCallback` straight to the client at construction (set once, never reassigned); without one, web‑js's default navigates with a full page load. No bespoke `onRedirect`-style props.
 - Build tsconfig adds `jsx: "react"` on top of the browser tsconfig. Example apps use the Vite + React-TS template (not CRA) and depend on the SDK via `file:../`; `example/` is not a workspace member.
 
 ## Build / test

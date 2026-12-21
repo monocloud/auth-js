@@ -520,8 +520,8 @@ export interface MonoCloudOptionsBase {
    * Default authorization parameters included in authentication requests.
    *
    * @defaultValue {
-   *   scope: 'openid email profile',
-   *   response_type: 'code'
+   *   scopes: 'openid profile email',
+   *   responseType: 'code'
    * }
    */
   defaultAuthParams: AuthorizationParams;
@@ -757,8 +757,8 @@ export interface MonoCloudOptions extends Partial<
    * Default authorization parameters automatically included in authentication requests unless explicitly overridden.
    *
    * @defaultValue {
-   *   scope: 'openid email profile',
-   *   response_type: 'code'
+   *   scopes: 'openid profile email',
+   *   responseType: 'code'
    * }
    */
   defaultAuthParams?: AuthorizationParams;

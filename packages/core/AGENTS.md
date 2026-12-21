@@ -1,6 +1,6 @@
 # AGENTS.md — `@monocloud/auth-core`
 
-Framework-agnostic **OpenID Connect / OAuth 2.0** client and primitives. This is the foundation of the monorepo — `web-js`, `node-core`, and `node-backend` all build on it. Runtime-agnostic (Node ≥ 16 with `fetch` + Web Crypto, and modern browsers) with **zero runtime dependencies**.
+Framework-agnostic **OpenID Connect / OAuth 2.0** client and primitives. This is the foundation of the monorepo — `web-js`, `node-core`, and `node-backend` all build on it. Runtime-agnostic (Node ≥ 20 with `fetch` + Web Crypto, and modern browsers) with **zero runtime dependencies**.
 
 Read [the root AGENTS.md](../../AGENTS.md) first for monorepo-wide commands, tooling, and conventions.
 
