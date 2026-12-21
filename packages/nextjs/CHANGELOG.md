@@ -1,5 +1,12 @@
 # @monocloud/auth-nextjs
 
+## 0.2.13
+
+### Patch Changes
+
+- 61f9e66: - `params` and `searchParams` are now typed as a value or a Promise in `AppRouterPageHandler`, `ProtectedAppServerComponentProps`, and the `onAccessDenied` and `onGroupAccessDenied` callbacks of the App Router `protectPage()`. Next.js 15 and 16 pass them as Promises.
+  - The Pages Router `protectPage()` return type now names the group access-denied prop `groupAccessDenied`, the prop that is set at runtime, instead of `accessDenied`.
+
 ## 0.2.12
 
 ### Patch Changes
