@@ -1,5 +1,11 @@
 # @monocloud/backend-node
 
+## 0.3.13
+
+### Patch Changes
+
+- 61f9e66: - The `MtlsEndpointAliases` type is now exported from `@monocloud/backend-node/express` and `@monocloud/backend-node/fastify`, as it already is from the package root.
+
 ## 0.3.12
 
 ### Patch Changes
